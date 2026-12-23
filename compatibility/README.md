@@ -2,6 +2,10 @@
 
 The suite checks the protocol's published machine-readable contract against the P05 simulator or an explicitly configured test implementation. It checks observable HTTP behavior for the fictional OMGP reference profile. Map your test models to that profile before running it.
 
+## Polling budget
+
+The suite honors the initial and subsequent Retry-After values with bounded backoff and jitter. Set `OMGP_COMPAT_WAIT_SECONDS` to a positive integer up to 86400 (default 600). The effective end is the earlier of that local budget and the generation deadline plus 30 seconds for finalization. When a response is lost, recover the original ID with the original key before polling. Budget exhaustion reports the ID and never submits a replacement.
+
 ## Local check
 
 Requirements are Node.js 22.19.0 or newer, Python 3 and npm. Install locked development dependencies and run all static and local HTTP checks:

@@ -4,6 +4,10 @@
 
 The working version is `v0.1.0-draft`. No versions have been published.
 
+### Fixed
+
+- HTTP compatibility polling now respects Retry-After in seconds from acceptance. It preserves the generation ID on budget exhaustion and can follow long-running jobs.
+
 ### Added
 
 - Static contract tests, strict JSON Schema 2020-12 validation, local and configurable HTTP compatibility checks, incompatible control fixtures, GitHub Actions and protocol version/release policy.

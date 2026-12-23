@@ -9,7 +9,7 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "test": "npm run openapi:check && npm run test:contract && env -u OMGP_COMPAT_BASE_URL -u OMGP_TEST_TOKEN -u OMGP_MODEL_IMAGE -u OMGP_MODEL_IMAGE_EDIT -u OMGP_MODEL_VIDEO -u OMGP_MODEL_AUDIO npm run test:compat",
+    "test": "npm run openapi:check && npm run test:contract && env -u OMGP_COMPAT_WAIT_SECONDS -u OMGP_COMPAT_BASE_URL -u OMGP_TEST_TOKEN -u OMGP_MODEL_IMAGE -u OMGP_MODEL_IMAGE_EDIT -u OMGP_MODEL_VIDEO -u OMGP_MODEL_AUDIO npm run test:compat",
     "openapi:check": "redocly lint specification/v0.1/openapi/openapi.yaml --extends spec --format summary",
     "test:contract": "node --test test/contract.test.mjs",
     "test:compat": "node --test test/compatibility.test.mjs",

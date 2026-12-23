@@ -83,7 +83,7 @@ function apiHeaders(extra = {}) {
   };
 }
 
-async function api(method, urlPath, { json, bytes, headers = {} } = {}) {
+async function api(method, urlPath, { json, bytes, headers = {}, signal } = {}) {
   const requestHeaders = apiHeaders(headers);
   let body;
   if (json !== undefined) {
@@ -92,12 +92,12 @@ async function api(method, urlPath, { json, bytes, headers = {} } = {}) {
   } else if (bytes !== undefined) {
     body = bytes;
   }
-  const response = await fetch(new URL(urlPath, `${baseUrl}/`), { method, headers: requestHeaders, body });
+  const response = await fetch(new URL(urlPath, `${baseUrl}/`), { method, headers: requestHeaders, body, signal });
   const contentType = response.headers.get("content-type") ?? "";
   const raw = new Uint8Array(await response.arrayBuffer());
   let value = raw;
   if (contentType.includes("json")) value = JSON.parse(new TextDecoder().decode(raw));
-  return { status: response.status, value, headers: response.headers, contentType };
+  return { receivedAt: Date.now(), status: response.status, value, headers: response.headers, contentType };
 }
 
 function assertGeneration(response, message) {
@@ -139,17 +139,57 @@ function assertCapabilitySemantics(capability) {
   }
 }
 
-async function waitForTerminal(id) {
-  for (let attempt = 0; attempt < 40; attempt += 1) {
-    const response = await api("GET", `/v1/generations/${id}`);
+async function waitForTerminal(initial, {
+  now = Date.now,
+  sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  jitter = () => Math.floor(Math.random() * 200),
+  seconds = Number(process.env.OMGP_COMPAT_WAIT_SECONDS ?? 600),
+  read = (id, remaining) => api("GET", `/v1/generations/${id}`, { signal: AbortSignal.timeout(remaining) }),
+  validate = (r) => assertGeneration(r, "generation poll"),
+} = {}) {
+  assert.ok(Number.isSafeInteger(seconds) && seconds > 0 && seconds <= 86400, "invalid polling budget");
+  const { id, deadline_at } = initial.value;
+  const stop = Math.min(initial.receivedAt + seconds * 1000, Date.parse(deadline_at) + 30_000);
+  let response = initial;
+  let backoff = 1000;
+  while (!["succeeded", "partial", "failed", "cancelled"].includes(response.value.status)) {
+    const retry = response.headers.get("retry-after");
+    assert.match(retry ?? "", /^[1-9][0-9]*$/, "active generation requires Retry-After");
+    const delay = Math.max(Number(retry) * 1000, backoff) + jitter();
+    if (now() + delay >= stop) throw new Error(`generation ${id} is still active at polling budget`);
+    await sleep(delay);
+    if (now() >= stop) throw new Error(`polling budget exhausted for generation ${id}`);
+    try {
+      response = await read(id, stop - now());
+    } catch (cause) {
+      throw new Error(`poll failed for generation ${id}; recover by ID`, { cause });
+    }
     assert.equal(response.status, 200);
-    assertGeneration(response, "generation poll");
-    if (["succeeded", "partial", "failed", "cancelled"].includes(response.value.status)) return response;
-    const retryAfter = Number(response.headers.get("retry-after") ?? 1);
-    await new Promise((resolve) => setTimeout(resolve, Math.min(retryAfter * 100, 500)));
+    validate(response);
+    assert.equal(response.value.id, id);
+    backoff = Math.min(backoff * 2, 5000);
   }
-  throw new Error(`generation ${id} did not reach a terminal state`);
+  return response;
 }
+
+test("polling honors whole seconds, long jobs and the original ID", async () => {
+  for (const seconds of [1, 3, 5, 12]) {
+    let clock = 0;
+    const initial = {
+      receivedAt: 0, headers: new Headers({ "retry-after": String(seconds) }),
+      value: { id: "gen_slow", deadline_at: new Date(120000).toISOString(), status: "queued" },
+    };
+    const fake = {
+      now: () => clock, jitter: () => 0, validate: () => {},
+      sleep: async (ms) => { assert.ok(ms >= seconds * 1000); clock += ms; },
+      read: async (id) => ({ ...initial, status: 200, value: { id, status: clock >= 60000 ? "succeeded" : "running" } }),
+    };
+    await assert.rejects(waitForTerminal(initial, { ...fake, seconds: 1 }), /gen_slow/);
+    assert.equal(clock, 0);
+    assert.equal((await waitForTerminal(initial, { ...fake, seconds: 120 })).value.status, "succeeded");
+    assert.ok(clock >= 60000 && clock < 120000);
+  }
+});
 
 test("HTTP compatibility: discover, submit, recover, validate, download and reuse", async (t) => {
   const capabilityResponse = await api("GET", `/v1/models/${encodeURIComponent(modelImage)}/capabilities`);
@@ -210,7 +250,7 @@ test("HTTP compatibility: discover, submit, recover, validate, download and reus
   assert.equal(byKey.headers.get("location"), `/v1/generations/${generationId}`);
   if (["queued", "running"].includes(byKey.value.status)) assert.ok(Number(byKey.headers.get("retry-after")) >= 1);
 
-  const terminal = await waitForTerminal(generationId);
+  const terminal = await waitForTerminal(created);
   assert.equal(terminal.value.status, "succeeded");
   assert.equal(terminal.value.usage.image_count, 1);
   const primary = terminal.value.outputs.find((item) => item.role === "primary");
@@ -250,7 +290,7 @@ test("HTTP compatibility: discover, submit, recover, validate, download and reus
     assert.ok([200, 202].includes(edit.status));
     assertGeneration(edit, "asset reuse in edit");
     assert.equal(edit.headers.get("preference-applied"), "wait=1");
-    assert.equal((await waitForTerminal(edit.value.id)).value.status, "succeeded");
+    assert.equal((await waitForTerminal(edit)).value.status, "succeeded");
   } else if (editCapabilities.status === 404) {
     t.diagnostic(`asset reuse in image editing skipped because ${modelImageEdit} is not available`);
   } else if (editCapabilities.status === 200) {
@@ -289,7 +329,7 @@ test("HTTP compatibility: discover, submit, recover, validate, download and reus
       assertGeneration(videoCreate, "video creation response");
       const videoTerminal = ["succeeded", "partial", "failed", "cancelled"].includes(videoCreate.value.status)
         ? videoCreate
-        : await waitForTerminal(videoCreate.value.id);
+        : await waitForTerminal(videoCreate);
       assert.equal(videoTerminal.value.status, "succeeded");
       assert.equal(videoTerminal.value.usage.video_seconds, 5);
       assert.ok(videoTerminal.value.outputs.some((item) => item.type === "video" && item.role === "primary"));
