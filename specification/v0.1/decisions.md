@@ -11,6 +11,11 @@ This page records where the draft adopts established behavior and where it defin
 | Revision stream | Polling is mandatory. Optional SSE identifies the current representation by monotonic revision; clients can reconnect and reconcile. | [CloudEvents](https://github.com/cloudevents/spec) provides event identity and context. SSE event IDs support replay position. |
 | Callback authenticity | Registered HTTPS destination, HMAC of message ID, attempt timestamp and exact body; duplicate-safe retry. No arbitrary per-task callback URL. | [Standard Webhooks](https://github.com/standard-webhooks/standard-webhooks) specifies signed webhook deliveries, timestamps, stable IDs, retries and receiver deduplication. |
 | Provider jobs | Durable customer idempotency does not prove an upstream invocation ran once. Ambiguous external side effects require reconciliation. | Network responses cannot establish whether a disconnected remote provider executed a request. Never claim exactly-once model execution unless the provider supports it. |
+| Media capability and units | Use standard operation IDs, explicit role-tagged inputs, one JSON Schema 2020-12 operation schema and declared output roles. Measure successful primary output images and seconds separately from billing. | Official API references show provider-specific roles, mutually exclusive conditioning modes, async tasks and different units. See the [media profile references](media/overview.md#design-references). |
+
+## Draft compatibility
+
+These profiles revise an unreleased draft. The five categories share one task lifecycle and use operation-specific schemas for input validation. Clients that sent untagged text must now send an explicit `role`. Replace the former flat parameter map in capability responses with `request_schema` and `output_roles` to express cross-field dependencies. Use `duration_seconds` and `output_format` in requests. Terminal results include `usage` and typed measurements. Keep the original body when recovering an existing submission. Never rewrite a saved request in place.
 
 ## Deliberate boundary
 

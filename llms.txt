@@ -14,6 +14,8 @@
 - [Five media profiles](specification/v0.1/media/overview.md) — common units and links to image, video, music, speech and sound-effect rules.
 - [Five media profiles · Chinese guide](specification/v0.1/media/overview.zh-CN.md) — 五类操作、角色和结果单位速查。
 - [Image profile](specification/v0.1/media/image.md) · [Video profile](specification/v0.1/media/video.md) · [Music profile](specification/v0.1/media/music.md) · [Speech profile](specification/v0.1/media/speech.md) · [Sound effects profile](specification/v0.1/media/sound-effects.md).
+- [Video capability example](specification/v0.1/media/video-capability.md) — validate mutually exclusive inputs and discover optional files.
+- [Result examples](specification/v0.1/media/results.md) — reuse two images from a partial batch and read a multi-file video result.
 - [Lifecycle and cancellation](specification/v0.1/lifecycle.md) — states, terminal outcomes, revisions and partial item results.
 - [Idempotency and recovery](specification/v0.1/idempotency.md) — JCS request identity and safe POST retry.
 - [Asset identity and access](specification/v0.1/assets.md) — outputs, stable IDs, URLs and retention.

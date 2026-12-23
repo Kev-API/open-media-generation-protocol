@@ -4,7 +4,7 @@
 
 ## GET /v1/models/{id}/capabilities
 
-Return `200` with the selected model ID, supported operations and provider upload support. Clients MUST inspect the selected operation before submitting. Providers MUST validate again at admission and freeze the accepted operation, schema version and resolved defaults on the Generation.
+Return `200` with the requested `model`, its `operations` and a boolean `asset_upload` for direct uploads on this origin. Look up the exact operation before creating a job. This fictional model accepts one prompt and produces one to four images. See [video capability discovery](media/video-capability.md) for mutually exclusive modes.
 
 ```json
 {
@@ -35,7 +35,8 @@ Return `200` with the selected model ID, supported operations and provider uploa
           "parameters": {
             "type": "object",
             "properties": {
-              "count": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1}
+              "count": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1},
+              "aspect_ratio": {"type": "string", "enum": ["1:1", "16:9"], "default": "1:1"}
             },
             "additionalProperties": false
           }
@@ -46,6 +47,7 @@ Return `200` with the selected model ID, supported operations and provider uploa
       "output_roles": [
         {"role": "primary", "type": "image", "min_per_item": 1, "max_per_item": 1}
       ],
+      "output_mime_types": {"primary": ["image/png"]},
       "features": ["cancel", "events", "webhook"]
     }
   ],
@@ -53,30 +55,48 @@ Return `200` with the selected model ID, supported operations and provider uploa
 }
 ```
 
-- `operations` is nonempty with unique `operation` values. Each entry requires `operation`, `input_types`, `request_schema`, `output_roles` and `features`.
-- `input_types` is a quick summary and MUST equal the union of the `type` values accepted by `request_schema.properties.input`.
-- `request_schema` is JSON Schema 2020-12 for an object containing exactly `input` and optional `parameters`. It is authoritative for role counts, alternatives, mutual exclusions, parameter values and input-to-parameter dependencies. It MUST include `input`. A schema default is applied by the server only on first admission. On a new request the server validates this schema before accepting. An existing idempotency key is compared before mutable model validation, as defined by [idempotency](idempotency.md).
-- Each item in `input` requires an operation-defined `role`. Text items use `type: text` and nonempty `text`. Image, video and audio items use exactly one of `asset_id` or an absolute HTTPS `url`. The role tables and semantic constraints are defined by the [media profiles](media/overview.md).
-- `output_roles` declares the allowed `role` and `type` pairs. Each item requires integer `min_per_item` and `max_per_item` values, with `max_per_item` greater than or equal to the minimum. The `primary` role has `min_per_item: 1` and `max_per_item: 1`. A repeated role requires a unique `label` on each matching output. The provider MUST return only declared roles and types.
-- `features` lists optional capabilities. `cancel` allows a cancellation request, `events` enables SSE and `webhook` enables a registered destination. An absent feature is unavailable. Ignore unknown feature names. `asset_upload` is a required boolean for direct uploads on the provider origin.
+## Read an operation
 
-Unknown top-level Generation fields return `400 invalid_request`. A malformed or unsupported input role, type combination, role count or parameter combination returns `422 invalid_input` with a JSON Pointer. Providers MUST NOT silently drop a role, apply an undeclared default or change a model.
+`operations` is nonempty. Each entry has these fields. The two MIME maps are conditional.
+
+| Field | Contract |
+|---|---|
+| `operation` | Unique operation name from the [profiles](media/overview.md). |
+| `input_types` | Set of all accepted input types across modes, encoded as a nonempty array without duplicates. |
+| `request_schema` | Self-contained JSON Schema 2020-12 for the operation-specific request fields. Only local references within the schema are allowed. |
+| `output_roles` | One declaration per output role. Each specifies `role`, `type`, `min_per_item` and `max_per_item`. Bounds are integers with `0 ≤ min ≤ max` and `max ≥ 1`. Exactly one `primary` declaration uses both bounds of 1 and the profile's primary type. |
+| `input_mime_types`, `output_mime_types` | Each maps declared media roles in its direction to nonempty arrays of allowed MIME types. Entries are mandatory for `file` roles. No entry means no further MIME constraint beyond the media type. |
+| `features` | Array of optional features, possibly empty. `cancel`, `events` and `webhook` enable cancellation, SSE and a registered callback respectively. Treat absent features as unsupported. Ignore unknown feature names. |
+
+Bounds apply to each successful item. `min_per_item: 0` makes an attachment optional. For `max_per_item > 1` every occurrence needs a distinct [label](assets.md#output-references), even when only one file is available.
+
+## Validate a new submission
+
+1. Authenticate and resolve [key identity](idempotency.md) using the original submission before consulting mutable model constraints. An authorized replay uses the accepted definition even after a catalog change.
+2. Check the [creation envelope](generations.md). Unknown top-level fields return `400 invalid_request`. For a new request project only `input` and, if present, `parameters` into the selected `request_schema`. Do not inject a missing object or coerce types. An operation outside the model's capabilities returns `422 unsupported_feature`.
+3. Validate the projected object with unknown fields disallowed. The schema MUST require a nonempty ordered `input` and describe legal roles, counts, alternatives, parameter values and dependencies. Reject invalid combinations with `422 invalid_input`, `retryable: false` and a JSON Pointer into the submitted body. Point to the conflicting field when possible or to its containing object or array if a field is missing.
+4. JSON Schema `default` is an annotation. After validation the provider resolves advertised defaults once for omitted parameters, including when the entire parameter map is absent. Preserve explicit `false` and `0` when allowed. Effective values MUST also satisfy the operation rules. Freeze the accepted definition, features and resolved defaults with the task. Replays never recalculate them.
 
 ## Input objects
 
-| Input | Required content | Optional |
-|---|---|---|
-| Text | `type: text`, nonempty `role` and nonempty string `text` | None in v0.1 |
-| Media | `type` of `image`, `video`, `audio` or schema-declared `file`, nonempty `role` and exactly one of `asset_id` or absolute HTTPS `url` | None in v0.1 |
+| Input | Exact fields |
+|---|---|
+| Text | `type: text`, profile `role` and nonempty string `text` |
+| Media | `type` of `image`, `video`, `audio` or explicitly declared `file`, profile `role` and exactly one of `asset_id` and absolute HTTPS `url` |
 
-The operation schema sets exact roles, counts and combinations. Preserve input order. HTTPS inputs require explicit provider support, controlled retrieval and a URL that remains accessible during acquisition. An input type alone does not establish that two roles can be combined.
+The selected schema determines which sources a role permits. Require a role explicitly even when only one role is available. `asset_upload` concerns file creation only. [Asset reuse](assets.md#reuse-and-expiry) requires fresh authorization. A provider-specific `file` input must declare its role and MIME types. Extensions cannot replace a standard typed role.
+
+Check known metadata such as mask dimensions before admission. Describe byte-dependent rules in the schema's `description` when they depend on data outside JSON. For remote inputs validate the URL and permitted destination before fetching, bound acquisition time and size, check actual content type and pin the accepted bytes for execution. Never forward provider credentials. A later acquisition or decoding failure follows [execution errors](errors.md#execution-errors). Never discard a conflicting input or substitute another operation.
 
 ## Parameter semantics
 
-- `count`, when advertised, is a positive integer number of result items, defaulting to 1. It is never a number of attachments.
-- `duration_seconds`, when advertised, is a positive numeric target in seconds. Actual duration is returned on the stored output and may differ within the declared model behavior.
-- `width` and `height`, when advertised, are positive output pixel dimensions.
-- `output_format`, when advertised, is selected from the declared enum. The stored output's `mime_type` is authoritative.
-- Other parameters are model-specific. Their units, defaults, ranges and combinations MUST appear in the schema. Preserve an explicit `false` or `0`.
+| Parameter, when offered | Value |
+|---|---|
+| `count` | Positive integer result count, default 1. |
+| `duration_seconds` | Positive numeric target in seconds. A model declares accepted values, precision and any rounding. Read actual duration from each output. |
+| `width`, `height` | Positive integer pixel dimensions. |
+| `aspect_ratio` | Width to height, expressed as two positive integers separated by `:`. |
+| `output_format` | Declared format string from the model's enum. Read the returned asset's `mime_type` when decoding. |
+| `seed` | Integer random seed from the advertised range. It provides no cross-model reproducibility guarantee. |
 
-A capability change MUST NOT rewrite an existing Generation or prevent an authorized [replay](idempotency.md). Breaking profile semantics require a new protocol version.
+Other parameters are model-specific. Publish units, defaults, ranges and exclusions in the schema. Capabilities may narrow a profile. They MUST NOT redefine a standard role, change its unit or relax a required constraint.

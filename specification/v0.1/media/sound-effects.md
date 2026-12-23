@@ -4,7 +4,7 @@
 
 ## Operation and input roles
 
-`audio.generate` means sound-effect or environmental-audio generation in v0.1. It is not music composition or speech synthesis. The standard `prompt` role describes the sound to create. An optional `reference_audio` is accepted only when the model advertises it.
+`audio.generate` creates a sound effect or environmental audio from one text `prompt`. An optional `reference_audio` is accepted only when the model advertises it.
 
 | Role | Type | Meaning |
 |---|---|---|
@@ -15,13 +15,13 @@ A spoken script uses `speech.synthesize` and role `script`. Lyrics use `music.ge
 
 ## Parameters and outputs
 
-`parameters.duration_seconds` is a positive numeric target in seconds when advertised. The model schema defines its supported range. Parameters such as `loop`, `count`, `output_format` and `seed` are model-declared. `loop` describes generated content and does not change the duration unit.
+`parameters.duration_seconds` is a positive numeric target in seconds when advertised. The model schema defines its supported range. Parameters such as `loop`, `count`, `output_format` and `seed` are model-declared. `loop` is a boolean requesting a seamless loop. Measure one stored clip regardless of playback repetitions.
 
-Each successful item has one primary `audio` output with actual `duration_seconds` and MIME type. An advertised alternate take uses another result index, not a second primary in the same item. `usage.audio_seconds` sums the primary output durations.
+Each successful item has one primary `audio` output with actual `duration_seconds` and MIME type. Each requested alternate take has its own result index. `usage.audio_seconds` sums the primary output durations.
 
 ## Examples
 
-Valid sound-effect request.
+Valid for fictional `demo-sound`. It takes one prompt and optionally a duration from 0.5 to 30 seconds, a loop flag and WAV output.
 
 ```json
 {
@@ -34,7 +34,7 @@ Valid sound-effect request.
 }
 ```
 
-Invalid for a sound-effects model because a speech script role belongs to another operation.
+Invalid because this is a speech script. Expect `422 invalid_input` at `/input/0/role`.
 
 ```json
 {

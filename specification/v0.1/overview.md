@@ -44,7 +44,7 @@ Use an HTTPS provider origin. Paths include `/v1`. Every client API request MUST
 
 A missing or unsupported version returns `400 unsupported_version`. Every response under a supported version MUST echo `OMGP-Version`. This header pins the draft independently of the route prefix. Clients MUST tolerate additional response properties. Breaking changes, including new terminal states or changed defaults, require a new version. Servers MUST keep accepted jobs readable under their original contract throughout retention.
 
-Control messages use UTF-8 `application/json` objects. Reject duplicate keys, invalid JSON and unknown request fields with `400 invalid_request`. Optional fields are omitted unless explicitly nullable. Use case-sensitive strings, RFC 3339 UTC timestamps ending in `Z`, and nonnegative integer seconds for durations unless specified. Asset bytes, SSE and callback media types have separate rules.
+Control messages use UTF-8 `application/json` objects. Reject duplicate keys, invalid JSON and unknown envelope fields with `400 invalid_request`. For new submissions, invalid fields inside `input` or `parameters` follow [operation validation](capabilities.md#validate-a-new-submission). Optional fields are omitted unless explicitly nullable. Use case-sensitive strings, RFC 3339 UTC timestamps ending in `Z`, and nonnegative integer seconds for durations unless specified. Asset bytes, SSE and callback media types have separate rules.
 
 All client API responses MUST carry a unique `X-Request-ID` per HTTP attempt and `Cache-Control: private, no-store`. Resource IDs are opaque, case-sensitive, URL-safe strings. Generation IDs start with `gen_`, asset IDs with `asset_`. Providers MUST never recycle IDs. Percent-encode model IDs as one path segment.
 

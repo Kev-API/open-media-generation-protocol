@@ -11,4 +11,11 @@ The working version is `v0.1.0-draft`. No versions have been published.
 - Contribution guidelines, repository conventions, private reporting guidance and the Apache 2.0 license.
 - P02 core draft covering Generation and Asset resources, lifecycle, partial outcomes, RFC 9457 errors, RFC 7240 bounded waits, JCS idempotency, cancellation, SSE and verified webhooks.
 - A decision record, Chinese contract guide and required concurrency review cases.
-- P03 media profiles for image, video, music, speech and sound effects, including operation schemas, input/output roles, media measures and legal/invalid examples.
+- Five [media profiles](specification/v0.1/media/overview.md) with accepted and rejected requests for seven operations, plus complete [partial and multi-file results](specification/v0.1/media/results.md).
+- [Image](specification/v0.1/capabilities.md) and [video](specification/v0.1/media/video-capability.md) capability examples with JSON Schema 2020-12 constraints, role bounds and MIME types.
+
+### Changed
+
+- Input roles are required in the draft. Capability responses replace the flat parameter map with `request_schema` and `output_roles`.
+- Each successful item has one primary asset. Terminal `usage` measures successful primary images or actual seconds. [Execution errors](specification/v0.1/errors.md#execution-errors) describe missing outputs and per-item failures.
+- A positive `Prefer: wait=N` budget is capped at 120 seconds. Default submission remains asynchronous.

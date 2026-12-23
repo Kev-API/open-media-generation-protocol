@@ -14,11 +14,11 @@ Every successful creation, lookup, list entry and cancellation response uses the
 | `created_at`, `updated_at`, `deadline_at` | Acceptance, last change and absolute execution deadline, including queue time. The deadline is set at admission and is later than creation. |
 | `finished_at` | Present exactly in terminal states, equal to the last update time. |
 | `outputs` | Array of successful [asset references](assets.md#output-references), empty until terminal. |
-| `item_errors` | Optional nonempty array of failed items as defined below. |
+| `item_errors` | Required on `partial`, optional on `failed` or `cancelled` as defined below. Omit when empty. |
 | `error` | Required [error detail](errors.md) on `failed`. Otherwise omitted or null. |
 | `cancel_requested` | Optional boolean, defaults to false. True once a cancellation request has been accepted. |
 | `progress` | Optional integer percentage. If reported, 0–99 while active and 100 only on `succeeded`. For other terminal states, omit it or retain a value from 0–99. Omit when unknown. |
-| `usage` | Required terminal object for media-profile output measures. Values are nonnegative numbers. Profiles define units. Media usage and money are distinct. |
+| `usage` | Required in terminal states for the [five profiles](media/overview.md#measure-delivered-media). Omit while active. Values are nonnegative. |
 | `metadata` | Echo exactly when supplied. |
 
 ## Allowed transitions
@@ -46,7 +46,7 @@ Serialize state changes against the latest committed revision. The first valid t
 
 ## Outcome rules
 
-Number requested result items from zero. Associated files such as a video and its tail frame share the same `index`. Each successful item has at least one usable primary output. Preserve successful items when others fail.
+Number requested result items from zero. Associated files such as a video and its tail frame share the same `index`. Each successful item has exactly one usable primary output and all required attachments. Preserve successful items when others fail.
 
 | Status | Terminal invariant |
 |---|---|
@@ -70,4 +70,4 @@ At or beyond `deadline_at`, an active job MUST finalize with `execution_timeout`
 | Queued, cancellation wins claim | Prevent dispatch, commit `cancelled`, return `200`. |
 | Running, request accepted | Persist `cancel_requested=true` once. Return `202` with `Location` and `Retry-After` until terminal. Repeats cause no additional cancellation. |
 
-Execution may still complete. Only a confirmed stop can finalize cancellation. If it leaves some successful items, finalize `partial` with existing item failures and `item_cancelled` for unfinished items. If no item succeeded, finalize `cancelled` and preserve any failures already recorded. If all items finished, preserve the normal outcome. Cancellation does not delete assets. Cancellation status makes no promise about a refund or monetary charge. Providers disclose their billing rules separately. Record measured usage that is actually available; settle it at most once.
+Execution may still complete. Only a confirmed stop can finalize cancellation. If it leaves some successful items, finalize `partial` with existing item failures and `item_cancelled` for unfinished items. If no item succeeded, finalize `cancelled` and preserve any failures already recorded. If all items finished, preserve the normal outcome. Cancellation does not delete assets. Cancellation status makes no promise about a refund or monetary charge. Providers disclose their billing rules separately. Report zero delivered primary units when cancelled. Apply any provider settlement at most once.

@@ -44,8 +44,20 @@ RFC 9457 members `type`, `title`, `status`, `detail` and `instance` are required
 | 503 | `service_unavailable`, `admission_unknown` | true | Honor `Retry-After`. Reconcile an unknown admission before a new intent. |
 | 504 | `request_timeout` | true | The HTTP result is unknown, not the task. Query by key or known ID. Never create a fresh key to escape the wait. |
 
-Terminal generation and per-item errors use a problem detail with `type`, `code`, `message` and optional `param`, but no HTTP `status`, `instance` or `request_id` is required. Generation detail is returned inside HTTP `200`. Stable `code` and resource state drive client handling; detail text is informational.
+`retryable` is advisory for the HTTP attempt. It never authorizes repeating a paid action with a new key. Reconcile uncertain submissions first. Preserve the original body and key on replay. Send `Retry-After` as required by the [submission](generations.md) and [recovery](idempotency.md) rules.
 
-`invalid_input`, `upstream_error`, `internal_error` and `execution_timeout` may be terminal codes. Other codes in this registry describe control request failures and MUST NOT be used as task outcomes unless separately defined by a profile.
+## Execution errors
 
-`retryable` describes the control request in its current context and is advisory. It does not override the identity rules. For a retryable submission, reuse the original key and exact body. Resolve any unknown admission first. Providers SHOULD include positive-integer `Retry-After` on rate limiting, transient overload, active reads and an in-progress admission.
+After acceptance return the Generation on successful lookup with HTTP `200`. Inspect `error` on `failed` and `item_errors[].error` for item failures. Each detail requires `type`, `code` and a safe `message`. If present, `param` points into the original request. Omit transport-specific fields. Use `urn:omgp:problem:` followed by the code with underscores replaced by hyphens as `type`.
+
+| Code | Applies to | Meaning |
+|---|---|---|
+| `invalid_input` | Task or item | An accepted input could not be acquired or decoded, or its bytes violated a media constraint. |
+| `content_filtered` | Task or item | Generation or delivery was declined by policy. |
+| `invalid_output` | Task or item | A required output is missing, unusable or violates the [accepted media profile](media/overview.md#read-results-by-item). |
+| `upstream_error`, `internal_error` | Task or item | Upstream execution or local processing failed. |
+| `execution_timeout` | Task or item | Execution reached the Generation deadline. An HTTP wait budget has no effect on this code. |
+| `all_items_failed` | Task only | All items failed independently with different causes. Supply an error for each index. |
+| `item_cancelled` | Item only | A confirmed stop left this item unfinished in a `partial` Generation. |
+
+For a task-wide failure report its cause. When every item failed independently, use the common code if identical. Use `all_items_failed` for mixed causes. [Deadline and cancellation rules](lifecycle.md#outcome-rules) take precedence. A failed item never triggers automatic resubmission. Use the [partial example](media/results.md#four-images-one-filtered) to recover successful items.

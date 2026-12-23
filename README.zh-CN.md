@@ -8,7 +8,7 @@
 
 下面用虚构 ID 演示调用流程。当前仓库仅包含设计文档。实际接入需要服务商提供的 `BASE_URL`、鉴权信息和可用模型。本地模拟服务计划在后续提供。
 
-**1. 提交生图请求。** 每次新建任务都使用新的 `REQUEST_KEY`。将它和请求内容一起保存，方便应答丢失后恢复。
+**1. 提交生图请求。** 先查看[模型支持的输入](specification/v0.1/capabilities.md)。每次新建任务都使用新的 `REQUEST_KEY`。将它和请求内容一起保存，方便应答丢失后恢复。
 
 ```sh
 curl --include "$BASE_URL/v1/generations" \
@@ -64,7 +64,8 @@ curl "$BASE_URL/v1/generations/gen_1" \
   "progress": 100,
   "outputs": [
     {"id": "asset_1", "index": 0, "type": "image", "role": "primary", "mime_type": "image/png", "width_pixels": 1024, "height_pixels": 1024}
-  ]
+  ],
+  "usage": {"image_count": 1}
 }
 ```
 
@@ -93,7 +94,7 @@ curl --fail "$BASE_URL/v1/assets/asset_1/content" \
 
 - **应用开发者**可以查阅[任务调用指南](ai-context.md)，了解轮询、限时等待和重试行为。
 - **AI Agent** 可从[文档索引](llms.txt)开始。维护仓库时请阅读[工程约定](AGENTS.md)。
-- **服务商**可以[提交互操作场景](CONTRIBUTING.md)。后续将依次完善核心规范、媒体参数定义、模拟服务和兼容性测试。
+- **服务商**可查阅[核心规范](specification/v0.1/overview.zh-CN.md)、[部分成功与混合产物样例](specification/v0.1/media/results.md)，或[提交互操作场景](CONTRIBUTING.md)。
 
 [变更记录](CHANGELOG.md) · [安全反馈](SECURITY.md)
 

@@ -4,7 +4,7 @@
 
 ## Operation and input roles
 
-`music.generate` creates one or more music items. `prompt` is a text description, `lyrics` is text intended for the vocal performance, and `reference_audio` is an optional style or musical reference. A model may accept a prompt, lyrics, both or a reference-only mode. Its `request_schema` defines the valid alternatives and repetitions. Models must declare conflicts such as a provider-specific composition plan that cannot be combined with a prompt.
+`music.generate` creates one or more tracks. The model declares whether it accepts a description, lyrics, both, or a reference on its own. Preserve the order of repeated inputs when supported.
 
 | Role | Type | Meaning |
 |---|---|---|
@@ -12,17 +12,15 @@
 | `lyrics` | `text` | Words intended to be sung. This is distinct from a general prompt. |
 | `reference_audio` | `audio` | A reference for style, melody or arrangement when advertised. |
 
-A text file, image or video is not a lyrics input. Unsupported role combinations return `422 invalid_input` before acceptance.
-
 ## Parameters and outputs
 
-`parameters.duration_seconds`, `count`, `output_format`, `instrumental` and `seed` are optional model capabilities, not universal defaults beyond the common `count` rule. The schema must express parameter bounds and combinations. If the model advertises `instrumental` and lyrics together, it must define whether that combination is valid. It cannot silently ignore lyrics.
+The model may offer `duration_seconds`, `count`, `output_format`, `seed` and a boolean `instrumental`. A value of `true` requests music without vocals. Reject a `lyrics` input together with `instrumental: true` before admission. Adapters using milliseconds convert the requested seconds once. Read actual duration from the resulting audio.
 
 Each successful item has one primary `audio` output with actual `duration_seconds` and MIME type. Advertised attachments may include `stem` audio outputs, `cover_art` images and `lyrics` files. A `stem` output requires a nonempty `label` such as a track name, with labels unique within that item. All attachments share the item's index. `usage.audio_seconds` sums the primary music durations and excludes stems.
 
 ## Examples
 
-Valid prompt-and-lyrics request for a model that declares both roles.
+Valid for fictional `demo-music`. One prompt is required. Optional inputs are one lyrics entry, the `instrumental` flag, a target of 30–120 whole seconds and the `mp3` format.
 
 ```json
 {
@@ -36,14 +34,29 @@ Valid prompt-and-lyrics request for a model that declares both roles.
 }
 ```
 
-Invalid because `lyrics` must be a text input. The server must reject the mismatch rather than use an unrelated visual reference.
+Invalid because lyrics must be text. Expect `422 invalid_input` at `/input/1/type`.
 
 ```json
 {
   "model": "demo-music",
   "operation": "music.generate",
   "input": [
+    {"type": "text", "role": "prompt", "text": "A quiet jazz ballad."},
     {"type": "image", "role": "lyrics", "asset_id": "asset_cover"}
   ]
+}
+```
+
+Invalid because the request selects instrumental music and supplies words to sing. Expect `422 invalid_input` at `/parameters/instrumental`.
+
+```json
+{
+  "model": "demo-music",
+  "operation": "music.generate",
+  "input": [
+    {"type": "text", "role": "prompt", "text": "A quiet jazz ballad."},
+    {"type": "text", "role": "lyrics", "text": "Streetlights glow."}
+  ],
+  "parameters": {"instrumental": true}
 }
 ```

@@ -8,7 +8,7 @@ One API for images, video, music, speech and sound effects. Submit a generation,
 
 This preview uses fictional IDs. The repository contains design documents only. A working client will need a provider’s `BASE_URL`, authentication and an available model. The local simulator is planned.
 
-**1. Request an image.** Pick a fresh `REQUEST_KEY` for each new generation. Keep the key and the request together so you can recover from a lost response.
+**1. Request an image.** Check [the model’s declared inputs](specification/v0.1/capabilities.md) first. Pick a fresh `REQUEST_KEY` for each new generation. Keep the key and the request together so you can recover from a lost response.
 
 ```sh
 curl --include "$BASE_URL/v1/generations" \
@@ -64,7 +64,8 @@ curl "$BASE_URL/v1/generations/gen_1" \
   "progress": 100,
   "outputs": [
     {"id": "asset_1", "index": 0, "type": "image", "role": "primary", "mime_type": "image/png", "width_pixels": 1024, "height_pixels": 1024}
-  ]
+  ],
+  "usage": {"image_count": 1}
 }
 ```
 
@@ -87,13 +88,13 @@ curl --fail "$BASE_URL/v1/assets/asset_1/content" \
 | Narrate a script | `speech.synthesize` | Text and voice selection |
 | Create sound effects | `audio.generate` | Sound or scene description |
 
-The draft uses the same submission path for all five categories. Check the selected model’s operation schema and capabilities before combining input roles.
+The draft uses the same submission path for all five categories. Check the selected model’s operation schema and capabilities before combining input roles. See the [media profile index](specification/v0.1/media/overview.md) for category rules.
 
 ## Where to go next
 
 - **Application developers** can [follow the task lifecycle](ai-context.md) for polling, bounded waits and retries.
 - **AI agents** can start with the [documentation index](llms.txt). Repository maintainers have a separate [editing guide](AGENTS.md).
-- **Providers** can [propose an interoperability case](CONTRIBUTING.md). The core specification comes first, followed by media schemas, a simulator and conformance tests.
+- **Providers** can review [the core contract](specification/v0.1/overview.md), inspect [partial and mixed results](specification/v0.1/media/results.md) and [propose an interoperability case](CONTRIBUTING.md).
 
 [Change history](CHANGELOG.md) · [Security](SECURITY.md)
 

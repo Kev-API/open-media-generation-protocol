@@ -21,7 +21,7 @@ SSE is optional. Advertise `events` on the model only when supported. Authentica
 ```text
 id: 2
 event: generation.updated
-data: {"specversion":"1.0","id":"evt_1","source":"omgp://provider/project_1","type":"generation.updated","subject":"generations/gen_1","time":"2026-12-23T08:00:01Z","datacontenttype":"application/json","data":{"revision":2,"generation":{"id":"gen_1","object":"generation","status":"running"}}}
+data: {"specversion":"1.0","id":"evt_1","source":"omgp://provider/project_1","type":"generation.updated","subject":"generations/gen_1","time":"2026-12-23T08:00:01Z","datacontenttype":"application/json","data":{"revision":2,"generation":{"id":"gen_1","object":"generation","model":"demo-image","operation":"image.generate","status":"running","revision":2,"created_at":"2026-12-23T08:00:00Z","updated_at":"2026-12-23T08:00:01Z","deadline_at":"2026-12-23T08:30:00Z","outputs":[]}}}
 
 ```
 

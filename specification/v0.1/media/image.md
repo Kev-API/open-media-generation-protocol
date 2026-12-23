@@ -1,34 +1,47 @@
 # Image generation and editing
 
-[Media profiles](overview.md) · [Request and capability schema](../capabilities.md) · [Asset results](../assets.md)
+[Media profiles](overview.md) · [Image capabilities](../capabilities.md) · [Partial response](results.md#four-images-one-filtered)
 
-## Operations
+## Choose an operation
 
-| Operation | Purpose | Required condition |
-|---|---|---|
-| `image.generate` | Create a new image from text and/or declared visual references | The model schema requires a supported conditioning input. `prompt` text is the default. |
-| `image.edit` | Transform an existing image | Exactly one `source_image` image. The schema states whether a prompt is required. |
+| Input role | Type | `image.generate` | `image.edit` |
+|---|---|---|---|
+| `prompt` | `text` | At most one description | At most one instruction |
+| `source_image` | `image` | Excluded | Exactly one original |
+| `reference_image` | `image` | Visual guidance if declared | Visual guidance if declared |
+| `mask` | `image` | Excluded | At most one region mask if declared |
 
-## Input roles
+A new image needs a prompt or supported references. An edit always needs an original. The model declares whether an instruction is required and how many references it accepts. For masked edits the provider specifies the mask channel and polarity. Use matching pixel dimensions unless a transformation is explicitly documented. A reference never becomes an edit source implicitly.
 
-| Role | Type | Meaning |
-|---|---|---|
-| `prompt` | `text` | Desired image content or edit instruction. At most one per item. |
-| `source_image` | `image` | The image being edited. Exactly one for `image.edit`. |
-| `reference_image` | `image` | Visual style, subject or composition reference. Repetition and maximum are model-declared. |
-| `mask` | `image` | Optional edit-region mask for `image.edit`. It must match the source image dimensions unless the model advertises another rule. |
+Offer `count`, `width`, `height`, `aspect_ratio`, `output_format` and `seed` only through [capabilities](../capabilities.md#parameter-semantics). Declare valid dimension pairs and whether a ratio may accompany them. Each successful item returns one `image` primary with actual `width_pixels` and `height_pixels`. An optional image `mask_preview` shares its index. Only primary images contribute to `usage.image_count`.
 
-Roles are not interchangeable. `image.generate` does not accept `source_image` or `mask` unless its schema explicitly declares them. An edit schema may allow only a subset of the optional roles. A URL and `asset_id` cannot both identify one image.
+## Generate a group
 
-## Parameters and results
+Valid for [demo-image](../capabilities.md). The same prompt applies to all four results. See the [complete partial response](results.md#four-images-one-filtered).
 
-`parameters.count`, `width`, `height`, `aspect_ratio`, `output_format` and `seed` are used only when advertised in `request_schema`. Width and height use pixels. If both an aspect ratio and explicit dimensions are accepted, the schema defines precedence or rejects the combination. Providers must not silently pick a different value for an invalid combination.
+```json
+{
+  "model": "demo-image",
+  "operation": "image.generate",
+  "input": [{"type": "text", "role": "prompt", "text": "A waterfront at different times of day."}],
+  "parameters": {"count": 4, "aspect_ratio": "16:9"}
+}
+```
 
-Each successful item has one primary `image` output with its actual `width_pixels`, `height_pixels` and MIME type. Additional image outputs such as a mask preview use an advertised non-primary role and the same item index. `usage.image_count` equals the number of successful primary images, not the total number of attachments.
+Invalid for this model. Five exceeds the advertised maximum. Expect `422 invalid_input` at `/parameters/count`.
 
-## Examples
+```json
+{
+  "model": "demo-image",
+  "operation": "image.generate",
+  "input": [{"type": "text", "role": "prompt", "text": "A waterfront."}],
+  "parameters": {"count": 5}
+}
+```
 
-Valid edit request for a model that declares these roles and parameters.
+## Edit a masked region
+
+Valid for fictional `demo-image-edit`. Its schema allows one source, an optional prompt, an optional mask and `count` of 1. This model edits transparent pixels in an equal-size PNG mask.
 
 ```json
 {
@@ -43,7 +56,7 @@ Valid edit request for a model that declares these roles and parameters.
 }
 ```
 
-Invalid for the same model because `source_image` has a maximum of one.
+Invalid because the second source exceeds the maximum. Expect `422 invalid_input` at `/input/1/role`.
 
 ```json
 {
@@ -55,5 +68,3 @@ Invalid for the same model because `source_image` has a maximum of one.
   ]
 }
 ```
-
-Reject before admission with `422 invalid_input` and a pointer to the repeated source. No Generation is created.

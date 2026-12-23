@@ -6,20 +6,20 @@
 
 | User intent | Draft operation | Inputs to check |
 |---|---|---|
-| Draw or edit an image | `image.generate`, `image.edit` | Prompt, source, references, count |
-| Animate a still or edit a video | `video.generate`, `video.edit` | First frame, last frame, references, source video |
-| Compose a song | `music.generate` | Style and lyrics |
-| Speak text | `speech.synthesize` | Script and voice |
-| Create a sound effect | `audio.generate` | Description of the sound |
+| [Draw or edit an image](specification/v0.1/media/image.md) | `image.generate`, `image.edit` | `prompt`, `reference_image`, one `source_image` for editing, optional `mask` |
+| [Generate or edit a video](specification/v0.1/media/video.md) | `video.generate`, `video.edit` | `first_frame`, `last_frame`, references, one `source_video` for editing |
+| [Compose a song](specification/v0.1/media/music.md) | `music.generate` | `prompt`, `lyrics`, `reference_audio` |
+| [Speak text](specification/v0.1/media/speech.md) | `speech.synthesize` | One `script`, voice selection in `parameters.voice` |
+| [Create a sound effect](specification/v0.1/media/sound-effects.md) | `audio.generate` | Sound `prompt`, optional `reference_audio` |
 
 ## Follow the draft flow
 
-1. Read `GET /v1/models/{id}/capabilities` and the matching [media profile](specification/v0.1/media/overview.md) before selecting roles, parameters or units. Validate the `{input, parameters}` object against the operation’s advertised `request_schema`. Never combine roles unless that schema permits the combination.
+1. Read `GET /v1/models/{id}/capabilities` and the matching [media profile](specification/v0.1/media/overview.md) before selecting roles, parameters or units. Validate only `input` and supplied `parameters` against `request_schema`. See the [video modes](specification/v0.1/media/video-capability.md). Check `output_roles` for required attachments.
 2. Send `POST /v1/generations` with `model`, `operation`, ordered `input` and any `parameters`. Give each new user intent its own `Idempotency-Key`. Save the key and request before submitting.
-3. Save the generation ID. Without `Prefer`, expect a prompt `202` accepted snapshot. Optional `Prefer: wait=120` requests the maximum bounded wait on the same task. Choose a smaller value than the shortest HTTP timeout along the client-to-provider path. If it reaches any terminal state in time, the service returns `200` with that terminal Generation, including failures. If it is still active, it returns `202` with the same ID and `Retry-After`; the wait does not stop the work.
+3. Save the generation ID. Without `Prefer`, expect a prompt `202` accepted snapshot. Optional `Prefer: wait=120` requests the maximum bounded wait on the same task. Choose a smaller value than the shortest HTTP timeout along the client-to-provider path. If it reaches any terminal state in time, the service returns `200` with that terminal Generation, including failures. If it is still active, it returns `202` with the same ID and `Retry-After`. The wait does not stop the work.
 4. If submission times out before the ID arrives, do not create a fresh key. Read `GET /v1/generations/by-key` with the original `Idempotency-Key`. Replaying a POST requires the identical request body and the original key.
 5. Read `GET /v1/generations/{id}` until the task reaches a terminal state. Follow the provider’s `Retry-After` and polling guidance. Set a local deadline and return the ID if you stop waiting.
-6. Select successful `outputs[]` by `index`, type and role. Apply the category-specific output measure from the media profile. Download with `GET /v1/assets/{id}/content` or pass an authorized output ID as `asset_id` in the next input.
+6. Select successful `outputs[]` by `index`, type and role. Use the [original result indexes](specification/v0.1/media/results.md) even when one fails. Each successful item has exactly one `primary`. Read `usage.image_count`, `usage.video_seconds` or `usage.audio_seconds` without adding attachments. Download with `GET /v1/assets/{id}/content` or pass an authorized output ID as `asset_id` in the next input.
 
 ## Recovery
 
@@ -28,7 +28,8 @@
 | `queued`, `running` | Keep the same ID and back off between reads. |
 | `succeeded`, `partial` | Stop polling. Keep successful outputs and surface any item errors. |
 | `failed`, `cancelled` | Stop polling and report the outcome. |
-| Lost response | Query the known ID. If only the key is available, replay the identical request within the provider’s deduplication window. Otherwise reconcile before submitting again. |
+| Lost response | Query by ID or original key. On a by-key miss, replay the same body and key only within [the recovery window](specification/v0.1/idempotency.md#if-the-first-response-is-lost). |
+| `422 invalid_input` | Inspect `param`, recheck the selected capability and correct the request. Avoid retrying unchanged input. |
 | Unknown state | Preserve the ID and report the state. Avoid automatic resubmission. |
 
 ## Do not infer

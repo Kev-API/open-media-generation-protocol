@@ -1,61 +1,54 @@
 # Media profiles · v0.1.0-draft
 
-[Core protocol](../overview.md) · [Model capabilities](../capabilities.md) · [Asset results](../assets.md)
+[Core](../overview.md) · [中文速查](overview.zh-CN.md) · [Capability response](../capabilities.md) · [Worked results](results.md)
 
-This profile set defines five generation categories over the same `POST /v1/generations` resource. Operation IDs identify intent. The selected model's advertised schema decides which roles and parameter combinations it accepts.
+All seven operations use `POST /v1/generations`. Each profile defines what a role or unit means. A model can offer a subset of the profile. Read the selected operation before submitting.
 
-## Operations at a glance
+## Choose a profile
 
-| Category | Operation IDs | Primary result | Standard output measure |
+| Goal | Operation | Primary type | Terminal measure |
 |---|---|---|---|
-| Image | `image.generate`, `image.edit` | `image` | `usage.image_count` |
-| Video | `video.generate`, `video.edit` | `video` | `usage.video_seconds` |
-| Music | `music.generate` | `audio` | `usage.audio_seconds` |
-| Speech | `speech.synthesize` | `audio` | `usage.audio_seconds` |
-| Sound effects | `audio.generate` | `audio` | `usage.audio_seconds` |
+| [Create or edit images](image.md) | `image.generate`, `image.edit` | `image` | `usage.image_count` |
+| [Generate or edit video](video.md) | `video.generate`, `video.edit` | `video` | `usage.video_seconds` |
+| [Compose music](music.md) | `music.generate` | `audio` | `usage.audio_seconds` |
+| [Read a script](speech.md) | `speech.synthesize` | `audio` | `usage.audio_seconds` |
+| [Create a sound effect](sound-effects.md) | `audio.generate` | `audio` | `usage.audio_seconds` |
 
-`audio.generate` means sound-effect generation in v0.1. Music and speech have their own operation IDs. Transcription, separation, dubbing, realtime sessions, 3D and video-to-music are outside these five profiles.
+The three audio operations all use `type: audio`. Select by intent. This draft covers finite jobs. Transcription, separation jobs, dubbing, realtime sessions, 3D and video-to-music are outside these profiles.
 
-## Inputs and capability discovery
+## Build one request
 
-Every v0.1 input MUST include `type` and a profile-defined, case-sensitive `role`. Text inputs also require a nonempty `text`. Image, video, audio and schema-declared `file` inputs require exactly one of `asset_id` or an absolute HTTPS `url`. A `file` role also declares accepted MIME types. The input order is preserved. A role has meaning only for its declared operation and type. Providers MUST reject unknown roles, excessive repetitions and unsupported combinations before admission with `422 invalid_input`; they MUST NOT silently discard or reinterpret an input.
+1. Read [model capabilities](../capabilities.md). Match `operation` exactly. Inspect `output_roles` and `output_mime_types` if an attachment or file format matters. A minimum of zero permits omission.
+2. Build the ordered `input` array. Every item MUST specify `type` and a case-sensitive `role`. Text requires a nonempty `text`. A media source supplies exactly one of `asset_id` and an absolute HTTPS `url` accepted by the model. Check `input_mime_types`. Each role names one type within its operation and direction.
+3. Validate only `input` and any supplied `parameters` against `request_schema`. `input_types` summarizes types across modes. It cannot establish that two roles work together. See [frame and reference modes](video-capability.md).
+4. Submit the [complete request](../generations.md) with its own key. One ordered set of inputs applies to all requested results. `parameters.count` selects a positive integer number of results when supported. Omitting it yields one. If unsupported, omit it even for one result.
 
-Each operation capability MUST include:
+The server checks new submissions independently. Unsupported combinations fail before acceptance with `422 invalid_input` and a pointer into the original request. A rejection creates no Generation, dispatch or settlement. An existing key follows [replay precedence](../idempotency.md). A failure discovered while reading media after admission follows [execution error rules](../errors.md#execution-errors).
 
-- `input_types`, the union of media types accepted by its schema.
-- `request_schema`, a JSON Schema 2020-12 object schema for exactly `input` and optional `parameters`. It declares role counts, alternatives, mutual exclusions and parameter dependencies. The server validates the same constraints.
-- `output_roles`, a list of output `role` and `type` pairs with `min_per_item` and `max_per_item`. The single `primary` role is required once for every successful item. If a role can repeat, its outputs require a stable nonempty `label` unique within that item.
-- `features`, for optional cancellation, events and webhook support as defined by the core protocol.
+## Read results by item
 
-The full Generation body also has `model`, `operation`, `metadata` and `webhook`. The `request_schema` scopes only to the operation-dependent `input` and `parameters` members. Parameter defaults are applied on first admission. A model-specific combination the schema cannot express MUST be documented with the capability and still rejected before admission. P04 will define and validate the exact wire schema.
+```mermaid
+flowchart LR
+  A[Terminal Generation] --> B[Group outputs by index]
+  B --> C[Select one primary per successful item]
+  B --> D[Keep attachments with that item]
+  A --> E[Read failed indexes from item_errors]
+  C --> F[Count images or sum measured seconds]
+```
 
-`parameters.count`, when advertised, is a positive integer number of result items. Its default is `1`. For requested count `n`, primary results use indexes `0` through `n-1`. If count is not advertised, the request yields one result item. A provider may advertise a smaller maximum than the model's upstream.
+- For `count=n`, indexes run from `0` to `n-1`. Each successful item MUST contain exactly one `primary` of the profile's type and satisfy the frozen output declarations. Attachments share the same index. A repeated role requires stable labels as defined by [output references](../assets.md#output-references).
+- Validate outputs before committing success. If a primary or required attachment is missing, unusable or violates its declaration, mark that item `invalid_output`. Omit its files from `outputs`. A missing optional attachment leaves the primary successful. Never silently turn another file into a primary.
+- Every index of `succeeded` or `partial` occurs in exactly one group, successful or failed. Preserve original indexes across failures. `partial` requires `item_errors` sorted by index. See the [four-image example](results.md#four-images-one-filtered) and [lifecycle](../lifecycle.md#outcome-rules) for other outcomes.
+- Each image, including a poster, reports positive integer `width_pixels` and `height_pixels`. Every video or audio file reports its own positive finite `duration_seconds`. Fractional seconds are allowed. Use stored media metadata, even if a target was supplied. File attachments carry their actual MIME type.
 
-## Outputs and measurements
+## Measure delivered media
 
-Every output has the P02 fields `id`, `index`, `type`, `role` and `mime_type`. Every output belonging to one requested item uses that item's index. Attachments never consume another index. A successful item has exactly one `primary` output of the category's primary type. Optional attachments may be absent without failing the item unless the advertised output profile requires them.
-
-Image outputs report positive integer `width_pixels` and `height_pixels`. Video and audio outputs report positive finite `duration_seconds`. These describe the stored file, not a requested target. All are metadata on `outputs[]`, not on signed URLs.
-
-Terminal `usage` includes the relevant profile measure, including zero when no primary output succeeded. `image_count` counts successful primary image outputs. `video_seconds` sums the actual durations of successful primary video outputs. `audio_seconds` sums actual durations of successful primary audio outputs. Attachments such as stems, posters, subtitles and a video container's embedded soundtrack are not double-counted. These measures describe generated media and do not define price, provider charges or refunds.
-
-A terminal `partial` Generation keeps successful indexes and reports every failed index through `item_errors`. Media type does not change the P02 state machine or retry rules.
-
-## Profiles
-
-- [Image generation and editing](image.md)
-- [Video generation and editing](video.md)
-- [Music generation](music.md)
-- [Speech synthesis](speech.md)
-- [Sound effects](sound-effects.md)
+Providers MUST return `usage` with the applicable measure on every terminal Generation in these profiles. Omit it while active. Count successful primary images or sum the reported durations of successful primary videos or audio tracks using decimal arithmetic without rounding individual items. The applicable measure is zero on `failed` and `cancelled`. Do not count attachments, including separate soundtracks or stems. A later asset expiry leaves these measurements unchanged. Providers document charges and refunds separately.
 
 ## Design references
 
-These official API documents illustrate why roles, task state and constraints are capability-specific. OMGP uses one Generation lifecycle and explicit media roles rather than copying any provider's endpoint shape.
+Provider APIs informed these choices. None of the references establishes OMGP support.
 
-- [OpenAI image generation](https://developers.openai.com/api/docs/guides/image-generation) documents generating one or multiple images.
-- [Alibaba Cloud Wan video generation](https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference) documents asynchronous task IDs, role-tagged frames and bounded reference inputs.
-- [Volcengine Seedance task API](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh) documents task lookup and mutually exclusive video conditioning modes.
-- [ElevenLabs music composition](https://elevenlabs.io/docs/api-reference/music/compose), [text-to-sound effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) and [text-to-speech](https://elevenlabs.io/docs/api-reference/text-to-speech/convert) document distinct text, duration, voice and format inputs.
-
-These are design references, not OMGP conformance claims.
+- [OpenAI images](https://developers.openai.com/api/docs/guides/image-generation) supports multiple images from one request.
+- [Alibaba Cloud Wan](https://help.aliyun.com/zh/model-studio/wan3-video-generation-api-reference) distinguishes ordered frame and reference inputs. [Volcengine Seedance](https://docs.volcengine.com/docs/ark/create-video-generation-task-api?lang=zh) illustrates model-dependent exclusions between modes.
+- ElevenLabs documents [music duration in milliseconds](https://elevenlabs.io/docs/api-reference/music/compose), [sound effects in seconds](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert) and [speech by voice ID](https://elevenlabs.io/docs/api-reference/text-to-speech/convert). OMGP expresses media durations in seconds across profiles.
