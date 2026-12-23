@@ -4,7 +4,7 @@ For client integration, start with [ai-context.md](ai-context.md). This file cov
 
 ## Scope
 
-- The repository contains the protocol draft and supporting documentation. No runtime, package installation, credentials or network access are needed to review the current draft.
+- The repository contains the protocol draft, supporting documentation and a local in-memory teaching simulator. It has no production runtime. Reviewing the specification needs no dependencies, credentials or network access. Running the simulator requires Python 3; the cURL and Python examples use the system runtimes, and the TypeScript example uses Node 22 or newer.
 - Keep the protocol independent of any provider’s hostname, billing, retention settings and internal implementation. Use fictional examples.
 - Label proposed operations and optional capabilities. Keep draft identifiers distinct from published versions. Record changes under Unreleased in [CHANGELOG.md](CHANGELOG.md).
 - Describe observable behavior and compatibility before changing the interface. For changes to retries or task state, include a lost-response example. For media parameters, specify units and combinations the provider can reject.
@@ -38,5 +38,7 @@ for lang, body in blocks:
         json.loads(body.split("--data '", 1)[1].rsplit("'", 1)[0])
 PY
 ```
+
+Run `./scripts/run-local.sh` to start the simulator and exercise the cURL, Python and available TypeScript clients end to end. This local run needs cURL and Python 3. Node 22 or newer enables the TypeScript example. No package installation or external network call is required.
 
 Follow all changed links, check heading anchors and run `git diff --check` for tracked changes. Check new files separately. Report the checks you ran and the limits of the evidence. Draft examples do not establish provider support.
