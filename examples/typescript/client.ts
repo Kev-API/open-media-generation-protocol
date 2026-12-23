@@ -36,7 +36,7 @@ async function main(): Promise<void> {
     model: "demo-video",
     operation: "video.generate",
     input: [{ type: "text", role: "prompt", text: "A slow camera move at dawn." }],
-    parameters: { duration_seconds: 5 },
+    parameters: { duration_seconds: 10 },
   };
   const created = await request("/v1/generations", {
     method: "POST",
@@ -59,8 +59,12 @@ async function main(): Promise<void> {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   if (!generation || generation.status !== "succeeded") throw new Error("simulator did not complete the video");
+  if (generation.usage.video_seconds !== 10) throw new Error("video usage did not match the requested duration");
 
   const assetId = generation.outputs.find((item: JsonObject) => item.role === "primary").id as string;
+  if (generation.outputs.find((item: JsonObject) => item.role === "primary").duration_seconds !== 10) {
+    throw new Error("video asset duration did not match usage");
+  }
   const asset = await request(`/v1/assets/${assetId}/content`);
   expectStatus(asset.status, 200);
   if (!(asset.value instanceof Uint8Array) || asset.value.length === 0) throw new Error("asset content was empty");

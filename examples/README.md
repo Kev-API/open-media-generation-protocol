@@ -14,4 +14,4 @@ Start the simulator first, or let the combined runner manage it.
 ./scripts/run-local.sh
 ```
 
-Each client discovers a capability, creates an asynchronous Generation with an idempotency key, recovers it by key, polls to a terminal state, downloads the primary Asset and, for the Python flow, reuses that Asset in an image edit request. The generated media bytes are deterministic placeholders for assertions.
+Each client discovers a capability, creates an asynchronous Generation with an idempotency key, recovers it by key, polls to a terminal state and downloads the primary Asset. The Python flow also checks same-key conflicts, invalid input, SSE snapshot, binary asset upload and metadata, asset reuse in image editing, bounded-wait acknowledgement and cancellation. The generated media bytes are deterministic placeholders for assertions.

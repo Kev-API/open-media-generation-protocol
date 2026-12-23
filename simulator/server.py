@@ -17,7 +17,6 @@ import threading
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
-from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -158,15 +157,15 @@ def problem(code: str, title: str, status: int, detail: str, request_id: str, re
     return value
 
 
-def usage_for(operation: str, count: int = 1) -> dict:
+def usage_for(operation: str, count: int = 1, duration_seconds: int = 3) -> dict:
     if operation.startswith("image."):
         return {"image_count": count}
     if operation.startswith("video."):
-        return {"video_seconds": 5}
-    return {"audio_seconds": 3}
+        return {"video_seconds": duration_seconds}
+    return {"audio_seconds": duration_seconds}
 
 
-def validate_input(body: dict, capability: dict, store: Store) -> tuple[str | None, str | None]:
+def validate_input(body: dict, store: Store) -> tuple[str | None, str | None]:
     operation = body.get("operation")
     inputs = body.get("input")
     if not isinstance(inputs, list) or not inputs:
@@ -353,7 +352,7 @@ class Handler(BaseHTTPRequestHandler):
         if not operation_cap:
             self.send_problem(problem("unsupported_feature", "Unsupported operation", 422, "The model does not advertise this operation.", self.request_id(), False, "/operation"))
             return
-        param, detail = validate_input(body, operation_cap, STORE)
+        param, detail = validate_input(body, STORE)
         if param:
             self.send_problem(problem("invalid_input", "Invalid input", 422, detail or "The input is not supported.", self.request_id(), False, param))
             return
@@ -404,6 +403,8 @@ class Handler(BaseHTTPRequestHandler):
         operation = generation["operation"]
         body = generation["_body"]
         count = body.get("parameters", {}).get("count", 1) if operation == "image.generate" else 1
+        requested_duration = body.get("parameters", {}).get("duration_seconds", 5 if operation.startswith("video.") else 3)
+        duration = requested_duration if isinstance(requested_duration, int) and not isinstance(requested_duration, bool) and requested_duration > 0 else 3
         outputs = []
         for index in range(count):
             raw, mime_type = placeholder_bytes(operation, generation["id"])
@@ -423,7 +424,7 @@ class Handler(BaseHTTPRequestHandler):
                 if asset_type == "image":
                     asset.update({"width_pixels": 1, "height_pixels": 1})
                 else:
-                    asset["duration_seconds"] = 5 if asset_type == "video" else 3
+                    asset["duration_seconds"] = duration
                 STORE.assets[asset_id] = asset
             output = {key: value for key, value in asset.items() if not key.startswith("_")}
             output.update({"index": index, "role": "primary"})
@@ -434,17 +435,22 @@ class Handler(BaseHTTPRequestHandler):
         generation["finished_at"] = generation["updated_at"]
         generation["progress"] = 100
         generation["outputs"] = outputs
-        generation["usage"] = usage_for(operation, count)
+        generation["usage"] = usage_for(operation, count, duration)
 
     def public_generation(self, generation: dict) -> dict:
         return {key: value for key, value in generation.items() if not key.startswith("_")}
 
     def respond_generation(self, generation: dict) -> None:
         value = self.public_generation(generation)
+        headers = {"Location": f"/v1/generations/{generation['id']}"}
+        wait = self.wait_seconds()
+        if wait > 0:
+            headers["Preference-Applied"] = f"wait={wait}"
         if generation["status"] in {"succeeded", "partial", "failed", "cancelled"}:
-            self.send_json(200, value, headers={"Location": f"/v1/generations/{generation['id']}"})
+            self.send_json(200, value, headers=headers)
         else:
-            self.send_json(202, value, headers={"Location": f"/v1/generations/{generation['id']}", "Retry-After": 1})
+            headers["Retry-After"] = 1
+            self.send_json(202, value, headers=headers)
 
     def get_by_key(self) -> None:
         key = self.headers.get("Idempotency-Key", "")
@@ -487,7 +493,7 @@ class Handler(BaseHTTPRequestHandler):
                 generation["updated_at"] = now_iso()
                 generation["finished_at"] = generation["updated_at"]
                 generation["outputs"] = []
-                generation["usage"] = usage_for(generation["operation"], 0)
+                generation["usage"] = usage_for(generation["operation"], 0, 0)
         if not generation:
             self.send_problem(problem("not_found", "Generation not found", 404, "The generation was not found.", self.request_id(), False))
             return

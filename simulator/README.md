@@ -10,4 +10,4 @@ The service listens on `http://127.0.0.1:8787`. Every request needs `Authorizati
 
 Run the full offline flow from another shell with `./scripts/run-local.sh`. The script starts and stops its own server and runs the Python, cURL and Node TypeScript clients.
 
-The simulator advances a task from `queued` to `running` to `succeeded` based on elapsed time. `Prefer: wait=N` completes the local task immediately to keep the example fast. This is a test convenience and does not change the protocol contract.
+The simulator advances a task from `queued` to `running` to `succeeded` based on elapsed time. A positive `Prefer: wait=N` completes the local task immediately to keep the example fast and is acknowledged with `Preference-Applied`. Video and audio duration usage follows the request when the example schema accepts a duration. These are local test conveniences and do not change the protocol contract.
