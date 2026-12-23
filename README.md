@@ -6,7 +6,7 @@ One API for images, video, music, speech and sound effects. Submit a generation,
 
 ## Follow one generation
 
-This preview uses fictional IDs. The repository contains design documents only. A working client will need a provider’s `BASE_URL`, authentication and an available model. The local simulator is planned.
+This preview uses fictional IDs. A working client will need a provider’s `BASE_URL`, authentication and an available model. The repository also includes a zero dependency [local simulator](simulator/README.md) for offline protocol exercises.
 
 **1. Request an image.** Check [the model’s declared inputs](specification/v0.1/capabilities.md) first. Pick a fresh `REQUEST_KEY` for each new generation. Keep the key and the request together so you can recover from a lost response.
 
@@ -92,6 +92,7 @@ The draft uses the same submission path for all five categories. Check the selec
 
 ## Where to go next
 
+- **Run locally** with the [cURL, Python and TypeScript examples](examples/README.md). `./scripts/run-local.sh` starts the in-memory simulator and checks discovery, asynchronous submission, by-key recovery, polling and asset download.
 - **Choose a task guide** for [quickstart](guides/quickstart.md), [images](guides/images.md), [video](guides/video.md), [audio](guides/audio.md), [recovery](guides/track-and-recover.md) or [events](guides/events-and-webhooks.md).
 - **Build a client** from the [OpenAPI 3.1 contract](specification/v0.1/openapi/openapi.yaml). Check the live model capability before validating operation-specific inputs against the returned schema. Fictional examples are grouped under [specification examples](specification/v0.1/examples/).
 - **Application developers** can [follow the task lifecycle](ai-context.md) for polling, bounded waits and retries.

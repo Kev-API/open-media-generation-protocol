@@ -6,7 +6,7 @@
 
 ## 从提示词到一张图片
 
-下面用虚构 ID 演示调用流程。当前仓库仅包含设计文档。实际接入需要服务商提供的 `BASE_URL`、鉴权信息和可用模型。本地模拟服务计划在后续提供。
+下面用虚构 ID 演示调用流程。实际接入需要服务商提供的 `BASE_URL`、鉴权信息和可用模型。仓库同时提供[零依赖本地模拟服务](simulator/README.md)，用于离线演练协议流程。
 
 **1. 提交生图请求。** 先查看[模型支持的输入](specification/v0.1/capabilities.md)。每次新建任务都使用新的 `REQUEST_KEY`。将它和请求内容一起保存，方便应答丢失后恢复。
 
@@ -92,6 +92,7 @@ curl --fail "$BASE_URL/v1/assets/asset_1/content" \
 
 ## 继续阅读
 
+- **本地运行**可以使用[cURL、Python 和 TypeScript 示例](examples/README.md)。执行 `./scripts/run-local.sh` 会启动内存模拟服务，并检查能力发现、异步提交、按键恢复、轮询和产物下载。
 - **按场景查阅**[快速开始](guides/quickstart.md)、[生图](guides/images.md)、[视频](guides/video.md)、[音频](guides/audio.md)、[恢复任务](guides/track-and-recover.md)和[事件回调](guides/events-and-webhooks.md)。
 - **集成实现**可从[OpenAPI 3.1 契约](specification/v0.1/openapi/openapi.yaml)生成 HTTP 客户端。提交前仍需读取所选模型的实时能力，并按其 Schema 校验具体输入。虚构样例按场景放在[规范样例目录](specification/v0.1/examples/)。
 - **应用开发者**可以查阅[任务调用指南](ai-context.md)，了解轮询、限时等待和重试行为。

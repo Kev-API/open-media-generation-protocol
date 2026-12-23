@@ -1,12 +1,13 @@
 # Generating media · integration preview
 
-**v0.1.0-draft.** Use this page to plan a client. There is no published endpoint, model catalog, SDK or simulator in this repository yet. The [walkthrough](README.md#follow-one-generation) uses fictional IDs. Ask the provider for its API origin, authentication and model IDs before making requests. Send `Authorization: Bearer <token>` and `OMGP-Version: v0.1.0-draft` on every API request. The project homepage is independent of API routing.
+**v0.1.0-draft.** Use this page to plan a client. There is no published endpoint, model catalog or SDK in this repository. A zero dependency [local simulator](simulator/README.md) is available for offline protocol exercises. The [walkthrough](README.md#follow-one-generation) uses fictional IDs. Ask the provider for its API origin, authentication and model IDs before making real requests. Send `Authorization: Bearer <token>` and `OMGP-Version: v0.1.0-draft` on every API request. The project homepage is independent of API routing.
 
 ## Contract and task guides
 
 - Start with [Quickstart](guides/quickstart.md), then use the [operation guide index](guides/README.md) to choose image, video, audio, recovery or event documentation.
 - Generate transport clients from [OpenAPI 3.1](specification/v0.1/openapi/openapi.yaml). The shared resource schemas are under [`specification/v0.1/openapi/schemas/`](specification/v0.1/openapi/schemas/resources.schema.json). Seven request schemas and valid/rejected request examples are grouped under [`specification/v0.1/openapi/media/`](specification/v0.1/openapi/media/image-generate.schema.json) and [`specification/v0.1/examples/`](specification/v0.1/examples/).
 - OpenAPI describes stable HTTP envelopes and resources. After discovery, validate the selected operation's `input` and supplied `parameters` against that model's live capability `request_schema`. It is the source of truth for supported roles, combinations, defaults and ranges.
+- Run `./scripts/run-local.sh` to exercise the Python simulator and all available client examples without credentials or network access. Simulator data is in memory and its output bytes are placeholders.
 
 ## Choose an operation
 

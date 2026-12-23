@@ -6,6 +6,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- A zero dependency in-memory simulator with capability discovery, asynchronous Generation lifecycle, idempotency recovery, Asset upload/download, cancellation and one-shot SSE snapshots.
+- Runnable cURL, Python 3 and Node 22 TypeScript examples plus `scripts/run-local.sh` for an offline end-to-end flow.
 - OpenAPI 3.1 HTTP contract and JSON Schema 2020-12 definitions for stable resources, plus seven operation-specific request schemas and valid or rejected examples.
 - Scenario guides for quickstart, image, video, audio, recovery, SSE and webhook integrations. Agent documentation now links to the machine-readable contract and grouped examples.
 - English and Simplified Chinese walkthroughs covering submission, status lookup and asset download.

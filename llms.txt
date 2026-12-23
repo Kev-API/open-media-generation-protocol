@@ -1,6 +1,6 @@
 # Open Media Generation Protocol
 
-> Unreleased draft for image, video, music, speech and sound generation. The examples illustrate the design. No service is bundled. Resolve relative links from this repository's root.
+> Unreleased draft for image, video, music, speech and sound generation. The examples illustrate the design. A local in-memory simulator is bundled for offline exercises. Resolve relative links from this repository's root.
 
 ## Calling the protocol
 
@@ -13,6 +13,8 @@
 - [Shared JSON Schemas](specification/v0.1/openapi/schemas/resources.schema.json) — Generation, Asset, capability, pagination, error and webhook resources.
 - [Operation request schemas](specification/v0.1/openapi/media/) — one JSON Schema per operation.
 - [Scenario examples](specification/v0.1/examples/) — capabilities, valid requests, rejected requests, partial results and mixed video outputs.
+- [Runnable examples](examples/README.md) — cURL, Python and TypeScript clients with one combined offline runner.
+- [Local simulator](simulator/README.md) — deterministic in-memory HTTP service and its supported exercise scope.
 - [Integration guide](ai-context.md) — choose an operation, track a generation and recover from an interrupted request.
 - [First generation](README.md#follow-one-generation) — submit an image request, poll by ID and download the result.
 - [简体中文](README.zh-CN.md) — 生图调用示例与操作分类。
