@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omgp.dev/v0.1/media/image-edit.schema.json",
+  "title": "image-edit",
+  "type": "object",
+  "required": [
+    "input"
+  ],
+  "properties": {
+    "input": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/prompt"
+          },
+          {
+            "$ref": "#/$defs/source"
+          },
+          {
+            "$ref": "#/$defs/mask"
+          }
+        ]
+      },
+      "maxItems": 3,
+      "contains": {
+        "$ref": "#/$defs/source"
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "allOf": [
+        {
+          "contains": {
+            "$ref": "#/$defs/prompt"
+          },
+          "minContains": 0,
+          "maxContains": 1
+        },
+        {
+          "contains": {
+            "$ref": "#/$defs/mask"
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "count": {
+          "const": 1,
+          "default": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "prompt": {
+      "type": "object",
+      "required": [
+        "type",
+        "role",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "role": {
+          "const": "prompt"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "type",
+        "role"
+      ],
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "role": {
+          "const": "source_image"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "asset_id"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {}
+            }
+          },
+          "properties": {
+            "asset_id": {}
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "asset_id"
+            ],
+            "properties": {
+              "asset_id": {}
+            }
+          },
+          "properties": {
+            "url": {}
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "mask": {
+      "type": "object",
+      "required": [
+        "type",
+        "role"
+      ],
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "role": {
+          "const": "mask"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "asset_id"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {}
+            }
+          },
+          "properties": {
+            "asset_id": {}
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "asset_id"
+            ],
+            "properties": {
+              "asset_id": {}
+            }
+          },
+          "properties": {
+            "url": {}
+          }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

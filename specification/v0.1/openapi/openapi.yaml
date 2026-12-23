@@ -1,0 +1,569 @@
+openapi: 3.1.0
+info:
+  title: Open Media Generation Protocol
+  version: 0.1.0-draft
+  summary: Provider-neutral API for finite image, video, music, speech and sound-effect generation.
+  description: >-
+    One durable Generation resource supports asynchronous execution, optional bounded
+    waiting, polling and optional event delivery. The selected model capability is
+    authoritative for input roles and parameter combinations. The OpenAPI schema
+    describes the stable envelope. See the capability response before submitting.
+  contact:
+    name: OMGP maintainers
+    url: https://kevapi.com
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+  - url: https://api.example.com
+    description: Replace with the provider's documented API origin.
+security:
+  - bearerAuth: []
+tags:
+  - name: Capabilities
+  - name: Generations
+  - name: Assets
+  - name: Webhook destinations
+paths:
+  /v1/models/{id}/capabilities:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/ModelId'
+    get:
+      operationId: getModelCapabilities
+      tags: [Capabilities]
+      summary: Read operations supported by one model.
+      description: >-
+        The returned request_schema is JSON Schema 2020-12 scoped to input and
+        supplied parameters. Validate it locally, then expect the server to repeat
+        validation when a new Generation is admitted.
+      responses:
+        '200':
+          description: Model operation and file capabilities.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Capabilities' }
+              examples:
+                videoModel:
+                  $ref: '../examples/capabilities/video-model.json'
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/generations:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+    post:
+      operationId: createGeneration
+      tags: [Generations]
+      summary: Accept one media generation intent.
+      description: >-
+        Idempotency-Key is mandatory. Use the exact selected operation capability
+        before admission. Without Prefer the service returns 202 promptly. Prefer:
+        wait=N requests a wait on this same task for 1 to 120 seconds. A response
+        loss is recovered by the original key or a known generation ID.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/Prefer'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerationCreate' }
+            examples:
+              imageGenerate:
+                $ref: '../examples/images/generate.json'
+              imageEdit:
+                $ref: '../examples/images/edit.json'
+              videoGenerate:
+                $ref: '../examples/videos/generate.json'
+              videoEdit:
+                $ref: '../examples/videos/edit.json'
+              musicGenerate:
+                $ref: '../examples/audio/music.json'
+              speechSynthesize:
+                $ref: '../examples/audio/speech.json'
+              soundEffect:
+                $ref: '../examples/audio/sound-effect.json'
+      responses:
+        '200':
+          description: Same-key replay or bounded wait observed a terminal generation.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location: { $ref: '#/components/headers/GenerationLocation' }
+            Preference-Applied:
+              description: Preferences applied to this HTTP attempt.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+              examples:
+                partialImageBatch:
+                  $ref: '../examples/generations/partial-image-batch.json'
+                mixedVideoFiles:
+                  $ref: '../examples/generations/mixed-video-files.json'
+        '202':
+          description: Generation is accepted or remains active after a bounded wait.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location: { $ref: '#/components/headers/GenerationLocation' }
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+            Preference-Applied:
+              description: Includes the effective wait when applied.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+              examples:
+                accepted:
+                  $ref: '../examples/generations/accepted.json'
+        default: { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listGenerations
+      tags: [Generations]
+      summary: List the caller's generations.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: One authorized page ordered newest first.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/GenerationPage' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/generations/by-key:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    get:
+      operationId: getGenerationByKey
+      tags: [Generations]
+      summary: Recover the resource for an original idempotency key.
+      description: Read-only. A miss is not proof that an in-flight request was rejected.
+      responses:
+        '200':
+          description: Current resource for the key.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location: { $ref: '#/components/headers/GenerationLocation' }
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/generations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/GenerationId'
+    get:
+      operationId: getGeneration
+      tags: [Generations]
+      summary: Read the authoritative task state.
+      responses:
+        '200':
+          description: Current generation snapshot, including task errors.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/generations/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/GenerationId'
+    post:
+      operationId: cancelGeneration
+      tags: [Generations]
+      summary: Request cancellation of one generation.
+      description: Cancellation is idempotent. A running task can still finish successfully or partially.
+      responses:
+        '200':
+          description: Cancellation committed or resource was already terminal.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+        '202':
+          description: Cancellation request accepted and execution is still resolving.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location: { $ref: '#/components/headers/GenerationLocation' }
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Generation' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/generations/{id}/events:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/GenerationId'
+    get:
+      operationId: streamGenerationEvents
+      tags: [Generations]
+      summary: Stream revision events for one generation.
+      description: Optional per-model capability. Polling remains authoritative and mandatory.
+      parameters:
+        - name: Accept
+          in: header
+          required: true
+          schema: { const: text/event-stream }
+        - name: Last-Event-ID
+          in: header
+          description: Decimal generation revision cursor.
+          schema: { type: string, pattern: '^(0|[1-9][0-9]*)$' }
+      responses:
+        '200':
+          description: Replayable server-sent events.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            text/event-stream:
+              schema: { type: string }
+              examples:
+                generation:
+                  value: |-
+                    id: 2
+                    event: generation.updated
+                    data: {"specversion":"1.0","id":"evt_1","source":"omgp://provider/project_1","type":"generation.updated","subject":"generations/gen_1","time":"2026-12-23T08:00:01Z","datacontenttype":"application/json","data":{"revision":2,"generation":{"id":"gen_1","object":"generation","model":"demo-image","operation":"image.generate","status":"running","revision":2,"created_at":"2026-12-23T08:00:00Z","updated_at":"2026-12-23T08:00:01Z","deadline_at":"2026-12-23T08:30:00Z","outputs":[]}}}
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/assets:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+    post:
+      operationId: uploadAsset
+      tags: [Assets]
+      summary: Upload one source asset when enabled by the provider.
+      requestBody:
+        required: true
+        content:
+          image/*:
+            schema: { type: string, format: binary }
+          video/*:
+            schema: { type: string, format: binary }
+          audio/*:
+            schema: { type: string, format: binary }
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        '201':
+          description: File validated, stored and retrievable.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location:
+              description: Stable Asset metadata path.
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Asset' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/assets/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/AssetId'
+    get:
+      operationId: getAsset
+      tags: [Assets]
+      summary: Read authorized metadata and optional fresh download authorization.
+      responses:
+        '200':
+          description: Asset metadata. A signed URL may be omitted or renewed within file retention.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/Asset' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/assets/{id}/content:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/AssetId'
+    get:
+      operationId: downloadAsset
+      tags: [Assets]
+      summary: Download authorized asset bytes.
+      parameters:
+        - name: Range
+          in: header
+          schema: { type: string }
+      responses:
+        '200':
+          description: Complete asset bytes.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Content-Length: { schema: { type: integer, minimum: 0 } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '206':
+          description: Requested byte range.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Content-Range: { schema: { type: string } }
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/webhook-destinations:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+    post:
+      operationId: createWebhookDestination
+      tags: [Webhook destinations]
+      summary: Register and verify an HTTPS callback destination.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri, pattern: '^https://[^\s]+$' }
+              additionalProperties: false
+      responses:
+        '201':
+          description: Pending destination and one-time 256-bit signing secret.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+            Location:
+              description: Registered destination metadata path.
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, pattern: '^whsec_[A-Za-z0-9_-]+$' }
+        default: { $ref: '#/components/responses/Problem' }
+    get:
+      operationId: listWebhookDestinations
+      tags: [Webhook destinations]
+      summary: List registered callback destinations.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: cursor
+          in: query
+          schema: { type: string, minLength: 1 }
+      responses:
+        '200':
+          description: Authorized destinations without signing secrets.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, next_cursor]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
+                  next_cursor: { type: [string, 'null'] }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/webhook-destinations/{id}:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+    get:
+      operationId: getWebhookDestination
+      tags: [Webhook destinations]
+      summary: Read destination metadata and verification status.
+      responses:
+        '200':
+          description: Destination metadata. Secret is never returned by reads.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
+        default: { $ref: '#/components/responses/Problem' }
+    delete:
+      operationId: deleteWebhookDestination
+      tags: [Webhook destinations]
+      summary: Disable a destination and stop future deliveries.
+      responses:
+        '204':
+          description: Destination disabled. Repeating this action is idempotent.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/webhook-destinations/{id}/rotate-secret:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+    post:
+      operationId: rotateWebhookSecret
+      tags: [Webhook destinations]
+      summary: Issue and challenge a replacement webhook signing key.
+      responses:
+        '200':
+          description: New secret returned once. The previous key remains accepted for 24 hours after activation.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
+                  - type: object
+                    required: [secret]
+                    properties:
+                      secret: { type: string, pattern: '^whsec_[A-Za-z0-9_-]+$' }
+        default: { $ref: '#/components/responses/Problem' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  parameters:
+    ProtocolVersion:
+      name: OMGP-Version
+      in: header
+      required: true
+      schema: { const: v0.1.0-draft }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { $ref: './schemas/resources.schema.json#/$defs/IdempotencyKey' }
+    Prefer:
+      name: Prefer
+      in: header
+      required: false
+      description: RFC 7240 respond-async and wait=N; the effective positive wait is capped at 120 seconds.
+      schema: { type: string }
+    ModelId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    GenerationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^gen_[A-Za-z0-9._~-]+$' }
+    AssetId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^asset_[A-Za-z0-9._~-]+$' }
+    DestinationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, pattern: '^whd_[A-Za-z0-9._~-]+$' }
+  headers:
+    ProtocolVersion:
+      description: Pinned protocol draft used by this response.
+      schema: { const: v0.1.0-draft }
+    RequestId:
+      description: Unique identifier for this HTTP attempt.
+      schema: { type: string, minLength: 1 }
+    PrivateNoStore:
+      description: Authenticated API responses are not shared or cached.
+      schema: { const: 'private, no-store' }
+    RetryAfter:
+      description: Positive whole number of seconds before polling again.
+      schema: { type: integer, minimum: 1 }
+    GenerationLocation:
+      description: Path to the same Generation resource.
+      schema: { type: string, pattern: '^/v1/generations/gen_' }
+  schemas:
+    GenerationCreate:
+      description: >-
+        Stable creation envelope. Validate input and supplied parameters against
+        the selected model's live request_schema. The operation-specific draft
+        schemas are exposed below as reusable documentation references.
+      $ref: './schemas/resources.schema.json#/$defs/GenerationCreate'
+    ImageGenerateInputs:
+      $ref: './media/image-generate.schema.json'
+    ImageEditInputs:
+      $ref: './media/image-edit.schema.json'
+    VideoGenerateInputs:
+      $ref: './media/video-generate.schema.json'
+    VideoEditInputs:
+      $ref: './media/video-edit.schema.json'
+    MusicGenerateInputs:
+      $ref: './media/music-generate.schema.json'
+    SpeechSynthesizeInputs:
+      $ref: './media/speech-synthesize.schema.json'
+    AudioGenerateInputs:
+      $ref: './media/audio-generate.schema.json'
+  responses:
+    Problem:
+      description: Request failed. Reconcile uncertain submissions by ID or original key.
+      headers:
+        OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+        X-Request-ID: { $ref: '#/components/headers/RequestId' }
+        Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+        Retry-After:
+          description: Present when the retry registry requires a delay.
+          schema: { type: integer, minimum: 1 }
+      content:
+        application/problem+json:
+          schema: { $ref: './schemas/resources.schema.json#/$defs/ProblemDetail' }
+          examples:
+            invalidInput:
+              $ref: '../examples/errors/invalid-input.json'

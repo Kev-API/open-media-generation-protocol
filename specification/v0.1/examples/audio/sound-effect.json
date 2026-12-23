@@ -1,0 +1,18 @@
+{
+  "summary": "Generate one sound effect",
+  "value": {
+    "model": "demo-sound",
+    "operation": "audio.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "A short glass bell ringing once."
+      }
+    ],
+    "parameters": {
+      "duration_seconds": 3,
+      "output_format": "wav"
+    }
+  }
+}

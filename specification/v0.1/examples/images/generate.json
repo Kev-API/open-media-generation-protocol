@@ -1,0 +1,18 @@
+{
+  "summary": "Generate an image",
+  "value": {
+    "model": "demo-image",
+    "operation": "image.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "A lighthouse at dawn"
+      }
+    ],
+    "parameters": {
+      "count": 2,
+      "aspect_ratio": "16:9"
+    }
+  }
+}

@@ -1,0 +1,1718 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omgp.dev/v0.1/resources.schema.json",
+  "$defs": {
+    "IdempotencyKey": {
+      "type": "string",
+      "minLength": 16,
+      "maxLength": 128,
+      "pattern": "^[A-Za-z0-9._-]+$"
+    },
+    "MediaSource": {
+      "type": "object",
+      "required": [
+        "type",
+        "role"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "file"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "asset_id"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {}
+            }
+          },
+          "properties": {
+            "asset_id": {}
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "asset_id"
+            ],
+            "properties": {
+              "asset_id": {}
+            }
+          },
+          "properties": {
+            "url": {}
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "TextInput": {
+      "type": "object",
+      "required": [
+        "type",
+        "role",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "Input": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextInput"
+        },
+        {
+          "$ref": "#/$defs/MediaSource"
+        }
+      ]
+    },
+    "OutputReference": {
+      "type": "object",
+      "required": [
+        "id",
+        "index",
+        "type",
+        "role",
+        "mime_type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "type": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "file"
+          ]
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mime_type": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$"
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width_pixels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height_pixels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "url_expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "width_pixels",
+              "height_pixels"
+            ],
+            "properties": {
+              "width_pixels": {},
+              "height_pixels": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "video",
+                  "audio"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "duration_seconds"
+            ],
+            "properties": {
+              "duration_seconds": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "stem"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "label"
+            ],
+            "properties": {
+              "label": {}
+            }
+          }
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "url",
+                "url_expires_at"
+              ],
+              "properties": {
+                "url": {},
+                "url_expires_at": {}
+              }
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "url"
+                    ],
+                    "properties": {
+                      "url": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "url_expires_at"
+                    ],
+                    "properties": {
+                      "url_expires_at": {}
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "additionalProperties": true
+    },
+    "ProblemDetail": {
+      "type": "object",
+      "required": [
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code",
+        "retryable",
+        "request_id"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "integer",
+          "minimum": 400,
+          "maximum": 599
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1
+        },
+        "instance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "param": {
+          "type": "string",
+          "pattern": "^/"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": true
+    },
+    "ExecutionError": {
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "code": {
+          "enum": [
+            "invalid_input",
+            "content_filtered",
+            "invalid_output",
+            "upstream_error",
+            "internal_error",
+            "execution_timeout",
+            "all_items_failed",
+            "item_cancelled"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        },
+        "param": {
+          "type": "string",
+          "pattern": "^/"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ItemError": {
+      "type": "object",
+      "required": [
+        "index",
+        "error"
+      ],
+      "properties": {
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "$ref": "#/$defs/ExecutionError"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Usage": {
+      "type": "object",
+      "properties": {
+        "image_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "video_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "audio_seconds": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "image_count"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "video_seconds"
+                ],
+                "properties": {
+                  "video_seconds": {}
+                }
+              },
+              {
+                "required": [
+                  "audio_seconds"
+                ],
+                "properties": {
+                  "audio_seconds": {}
+                }
+              }
+            ]
+          },
+          "properties": {
+            "image_count": {}
+          }
+        },
+        {
+          "required": [
+            "video_seconds"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "image_count"
+                ],
+                "properties": {
+                  "image_count": {}
+                }
+              },
+              {
+                "required": [
+                  "audio_seconds"
+                ],
+                "properties": {
+                  "audio_seconds": {}
+                }
+              }
+            ]
+          },
+          "properties": {
+            "video_seconds": {}
+          }
+        },
+        {
+          "required": [
+            "audio_seconds"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "image_count"
+                ],
+                "properties": {
+                  "image_count": {}
+                }
+              },
+              {
+                "required": [
+                  "video_seconds"
+                ],
+                "properties": {
+                  "video_seconds": {}
+                }
+              }
+            ]
+          },
+          "properties": {
+            "audio_seconds": {}
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "Generation": {
+      "type": "object",
+      "required": [
+        "id",
+        "object",
+        "model",
+        "operation",
+        "status",
+        "revision",
+        "created_at",
+        "updated_at",
+        "deadline_at",
+        "outputs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^gen_[A-Za-z0-9._~-]+$"
+        },
+        "object": {
+          "const": "generation"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "enum": [
+            "image.generate",
+            "image.edit",
+            "video.generate",
+            "video.edit",
+            "music.generate",
+            "speech.synthesize",
+            "audio.generate"
+          ]
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "running",
+            "succeeded",
+            "partial",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "progress": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/OutputReference"
+          }
+        },
+        "item_errors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/ItemError"
+          }
+        },
+        "error": {
+          "$ref": "#/$defs/ExecutionError"
+        },
+        "cancel_requested": {
+          "type": "boolean"
+        },
+        "usage": {
+          "$ref": "#/$defs/Usage"
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "queued",
+                  "running"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "finished_at"
+                  ],
+                  "properties": {
+                    "finished_at": {}
+                  }
+                },
+                {
+                  "required": [
+                    "usage"
+                  ],
+                  "properties": {
+                    "usage": {}
+                  }
+                }
+              ]
+            },
+            "properties": {
+              "outputs": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "succeeded"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "finished_at",
+              "usage"
+            ],
+            "properties": {
+              "outputs": {
+                "minItems": 1
+              },
+              "progress": {
+                "const": 100
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {}
+                  }
+                },
+                {
+                  "required": [
+                    "item_errors"
+                  ],
+                  "properties": {
+                    "item_errors": {}
+                  }
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "partial"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "finished_at",
+              "usage",
+              "item_errors"
+            ],
+            "properties": {
+              "outputs": {
+                "minItems": 1
+              },
+              "progress": {
+                "maximum": 99
+              }
+            },
+            "not": {
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {}
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "failed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "finished_at",
+              "usage",
+              "error"
+            ],
+            "properties": {
+              "outputs": {
+                "maxItems": 0
+              },
+              "progress": {
+                "maximum": 99
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "cancelled"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "required": [
+              "finished_at",
+              "usage"
+            ],
+            "properties": {
+              "outputs": {
+                "maxItems": 0
+              },
+              "progress": {
+                "maximum": 99
+              }
+            },
+            "not": {
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {}
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "image.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "image_count"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "video_seconds"
+                      ],
+                      "properties": {
+                        "video_seconds": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "audio_seconds"
+                      ],
+                      "properties": {
+                        "audio_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "image_count": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "image.generate"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "image_count": {
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "image.edit"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "image_count"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "video_seconds"
+                      ],
+                      "properties": {
+                        "video_seconds": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "audio_seconds"
+                      ],
+                      "properties": {
+                        "audio_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "image_count": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "image.edit"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "image_count": {
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "video.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "video_seconds"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "image_count"
+                      ],
+                      "properties": {
+                        "image_count": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "audio_seconds"
+                      ],
+                      "properties": {
+                        "audio_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "video_seconds": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "video.generate"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "video_seconds": {
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "video.edit"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "video_seconds"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "image_count"
+                      ],
+                      "properties": {
+                        "image_count": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "audio_seconds"
+                      ],
+                      "properties": {
+                        "audio_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "video_seconds": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "video.edit"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "video_seconds": {
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "music.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "audio_seconds"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "image_count"
+                      ],
+                      "properties": {
+                        "image_count": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "video_seconds"
+                      ],
+                      "properties": {
+                        "video_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "audio_seconds": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "music.generate"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "audio_seconds": {
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "speech.synthesize"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "audio_seconds"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "image_count"
+                      ],
+                      "properties": {
+                        "image_count": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "video_seconds"
+                      ],
+                      "properties": {
+                        "video_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "audio_seconds": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "speech.synthesize"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "audio_seconds": {
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "audio.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "required": [
+                  "audio_seconds"
+                ],
+                "not": {
+                  "anyOf": [
+                    {
+                      "required": [
+                        "image_count"
+                      ],
+                      "properties": {
+                        "image_count": {}
+                      }
+                    },
+                    {
+                      "required": [
+                        "video_seconds"
+                      ],
+                      "properties": {
+                        "video_seconds": {}
+                      }
+                    }
+                  ]
+                },
+                "properties": {
+                  "audio_seconds": {}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "succeeded",
+                  "partial"
+                ]
+              },
+              "operation": {
+                "const": "audio.generate"
+              }
+            },
+            "required": [
+              "status",
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "usage": {
+                "properties": {
+                  "audio_seconds": {
+                    "exclusiveMinimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      ],
+      "additionalProperties": true
+    },
+    "Asset": {
+      "type": "object",
+      "required": [
+        "id",
+        "object",
+        "type",
+        "mime_type",
+        "size_bytes",
+        "created_at",
+        "expires_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "object": {
+          "const": "asset"
+        },
+        "type": {
+          "enum": [
+            "image",
+            "video",
+            "audio",
+            "file"
+          ]
+        },
+        "mime_type": {
+          "type": "string",
+          "minLength": 3
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "width_pixels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "height_pixels": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "duration_seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "expires_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "url_expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "image"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "width_pixels",
+              "height_pixels"
+            ],
+            "properties": {
+              "width_pixels": {},
+              "height_pixels": {}
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "enum": [
+                  "video",
+                  "audio"
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "duration_seconds"
+            ],
+            "properties": {
+              "duration_seconds": {}
+            }
+          }
+        },
+        {
+          "oneOf": [
+            {
+              "required": [
+                "url",
+                "url_expires_at"
+              ],
+              "properties": {
+                "url": {},
+                "url_expires_at": {}
+              }
+            },
+            {
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "url"
+                    ],
+                    "properties": {
+                      "url": {}
+                    }
+                  },
+                  {
+                    "required": [
+                      "url_expires_at"
+                    ],
+                    "properties": {
+                      "url_expires_at": {}
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "additionalProperties": false
+    },
+    "OperationCapability": {
+      "type": "object",
+      "required": [
+        "operation",
+        "input_types",
+        "request_schema",
+        "output_roles",
+        "features"
+      ],
+      "properties": {
+        "operation": {
+          "enum": [
+            "image.generate",
+            "image.edit",
+            "video.generate",
+            "video.edit",
+            "music.generate",
+            "speech.synthesize",
+            "audio.generate"
+          ]
+        },
+        "input_types": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "text",
+              "image",
+              "video",
+              "audio",
+              "file"
+            ]
+          }
+        },
+        "request_schema": {
+          "type": "object",
+          "required": [
+            "$schema",
+            "type",
+            "properties"
+          ],
+          "properties": {
+            "$schema": {
+              "const": "https://json-schema.org/draft/2020-12/schema"
+            },
+            "type": {
+              "const": "object"
+            },
+            "properties": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": true
+        },
+        "input_mime_types": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "output_mime_types": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "output_roles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "role",
+              "type",
+              "min_per_item",
+              "max_per_item"
+            ],
+            "properties": {
+              "role": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "enum": [
+                  "image",
+                  "video",
+                  "audio",
+                  "file"
+                ]
+              },
+              "min_per_item": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "max_per_item": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "features": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Capabilities": {
+      "type": "object",
+      "required": [
+        "model",
+        "operations",
+        "asset_upload"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/OperationCapability"
+          }
+        },
+        "asset_upload": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "GenerationPage": {
+      "type": "object",
+      "required": [
+        "data",
+        "next_cursor"
+      ],
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Generation"
+          }
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "WebhookDestination": {
+      "type": "object",
+      "required": [
+        "id",
+        "url",
+        "status",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^whd_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "disabled"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WebhookChallengeResponse": {
+      "type": "object",
+      "required": [
+        "challenge"
+      ],
+      "properties": {
+        "challenge": {
+          "type": "string",
+          "minLength": 16
+        }
+      },
+      "additionalProperties": false
+    },
+    "GenerationCreate": {
+      "type": "object",
+      "required": [
+        "model",
+        "operation",
+        "input"
+      ],
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "operation": {
+          "enum": [
+            "image.generate",
+            "image.edit",
+            "video.generate",
+            "video.edit",
+            "music.generate",
+            "speech.synthesize",
+            "audio.generate"
+          ]
+        },
+        "input": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/Input"
+          }
+        },
+        "parameters": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "metadata": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "webhook": {
+          "type": "object",
+          "required": [
+            "destination_id"
+          ],
+          "properties": {
+            "destination_id": {
+              "type": "string",
+              "pattern": "^whd_[A-Za-z0-9._~-]+$"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

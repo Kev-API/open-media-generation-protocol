@@ -1,0 +1,28 @@
+{
+  "summary": "Generate a clip between two frames",
+  "value": {
+    "model": "demo-video",
+    "operation": "video.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "A slow camera move from dawn into dusk."
+      },
+      {
+        "type": "image",
+        "role": "first_frame",
+        "asset_id": "asset_dawn"
+      },
+      {
+        "type": "image",
+        "role": "last_frame",
+        "asset_id": "asset_dusk"
+      }
+    ],
+    "parameters": {
+      "duration_seconds": 5,
+      "resolution": "1080p"
+    }
+  }
+}

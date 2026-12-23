@@ -1,0 +1,23 @@
+{
+  "summary": "Compose a song with lyrics",
+  "value": {
+    "model": "demo-music",
+    "operation": "music.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "Warm acoustic folk with a hopeful chorus."
+      },
+      {
+        "type": "text",
+        "role": "lyrics",
+        "text": "Morning light, carry us home."
+      }
+    ],
+    "parameters": {
+      "duration_seconds": 60,
+      "output_format": "mp3"
+    }
+  }
+}

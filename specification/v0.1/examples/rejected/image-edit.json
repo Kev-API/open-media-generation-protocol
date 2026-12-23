@@ -1,0 +1,20 @@
+{
+  "summary": "Rejected: an asset ID and URL cannot identify the same input",
+  "value": {
+    "model": "demo-image-edit",
+    "operation": "image.edit",
+    "input": [
+      {
+        "type": "image",
+        "role": "source_image",
+        "asset_id": "asset_source",
+        "url": "https://media.example.com/source.png"
+      },
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "Make the sky clear."
+      }
+    ]
+  }
+}

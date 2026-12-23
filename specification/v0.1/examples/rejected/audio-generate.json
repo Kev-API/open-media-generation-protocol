@@ -1,0 +1,17 @@
+{
+  "summary": "Rejected: duration exceeds the declared maximum of 30 seconds",
+  "value": {
+    "model": "demo-sound",
+    "operation": "audio.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "A glass bell."
+      }
+    ],
+    "parameters": {
+      "duration_seconds": 31
+    }
+  }
+}

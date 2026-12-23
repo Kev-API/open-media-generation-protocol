@@ -4,6 +4,15 @@
 
 ## Calling the protocol
 
+- [Guide index](guides/README.md) — choose a task-oriented quickstart, image, video, audio, recovery or event guide.
+- [Quickstart](guides/quickstart.md) — discover a model capability, submit a task and read a result.
+- [Image guide](guides/images.md) · [Video guide](guides/video.md) · [Audio guide](guides/audio.md).
+- [Track and recover](guides/track-and-recover.md) — status decisions, lost response recovery and output grouping.
+- [SSE and webhook guide](guides/events-and-webhooks.md) — optional notifications and authoritative resource reads.
+- [OpenAPI 3.1](specification/v0.1/openapi/openapi.yaml) — stable HTTP operations and references to request and resource schemas.
+- [Shared JSON Schemas](specification/v0.1/openapi/schemas/resources.schema.json) — Generation, Asset, capability, pagination, error and webhook resources.
+- [Operation request schemas](specification/v0.1/openapi/media/) — one JSON Schema per operation.
+- [Scenario examples](specification/v0.1/examples/) — capabilities, valid requests, rejected requests, partial results and mixed video outputs.
 - [Integration guide](ai-context.md) — choose an operation, track a generation and recover from an interrupted request.
 - [First generation](README.md#follow-one-generation) — submit an image request, poll by ID and download the result.
 - [简体中文](README.zh-CN.md) — 生图调用示例与操作分类。

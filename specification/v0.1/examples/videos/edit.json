@@ -1,0 +1,23 @@
+{
+  "summary": "Edit one source clip",
+  "value": {
+    "model": "demo-video-edit",
+    "operation": "video.edit",
+    "input": [
+      {
+        "type": "video",
+        "role": "source_video",
+        "asset_id": "asset_clip"
+      },
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "Add light mist over the water."
+      }
+    ],
+    "parameters": {
+      "duration_seconds": 5,
+      "resolution": "1080p"
+    }
+  }
+}

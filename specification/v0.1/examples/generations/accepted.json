@@ -1,0 +1,15 @@
+{
+  "summary": "A newly accepted asynchronous generation",
+  "value": {
+    "id": "gen_1",
+    "object": "generation",
+    "model": "demo-image",
+    "operation": "image.generate",
+    "status": "queued",
+    "revision": 1,
+    "created_at": "2026-12-23T08:00:00Z",
+    "updated_at": "2026-12-23T08:00:00Z",
+    "deadline_at": "2026-12-23T08:30:00Z",
+    "outputs": []
+  }
+}

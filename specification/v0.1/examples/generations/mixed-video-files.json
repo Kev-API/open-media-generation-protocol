@@ -1,0 +1,53 @@
+{
+  "summary": "A successful video item with related audio, frame and subtitle files",
+  "value": {
+    "id": "gen_clip",
+    "object": "generation",
+    "model": "demo-video",
+    "operation": "video.generate",
+    "status": "succeeded",
+    "revision": 3,
+    "created_at": "2026-12-23T09:01:00Z",
+    "updated_at": "2026-12-23T09:04:30Z",
+    "deadline_at": "2026-12-23T09:31:00Z",
+    "finished_at": "2026-12-23T09:04:30Z",
+    "progress": 100,
+    "outputs": [
+      {
+        "id": "asset_clip",
+        "index": 0,
+        "type": "video",
+        "role": "primary",
+        "mime_type": "video/mp4",
+        "duration_seconds": 5
+      },
+      {
+        "id": "asset_track",
+        "index": 0,
+        "type": "audio",
+        "role": "audio_track",
+        "mime_type": "audio/mpeg",
+        "duration_seconds": 5
+      },
+      {
+        "id": "asset_end",
+        "index": 0,
+        "type": "image",
+        "role": "last_frame",
+        "mime_type": "image/png",
+        "width_pixels": 1920,
+        "height_pixels": 1080
+      },
+      {
+        "id": "asset_captions",
+        "index": 0,
+        "type": "file",
+        "role": "subtitle",
+        "mime_type": "text/vtt"
+      }
+    ],
+    "usage": {
+      "video_seconds": 5
+    }
+  }
+}

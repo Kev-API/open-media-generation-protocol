@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omgp.dev/v0.1/media/video-edit.schema.json",
+  "title": "video-edit",
+  "type": "object",
+  "required": [
+    "input"
+  ],
+  "properties": {
+    "input": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/source"
+          },
+          {
+            "$ref": "#/$defs/prompt"
+          }
+        ]
+      },
+      "maxItems": 2,
+      "contains": {
+        "$ref": "#/$defs/source"
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "allOf": [
+        {
+          "contains": {
+            "$ref": "#/$defs/prompt"
+          },
+          "minContains": 1,
+          "maxContains": 1
+        }
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "duration_seconds": {
+          "type": "integer",
+          "enum": [
+            5,
+            10
+          ],
+          "default": 5
+        },
+        "resolution": {
+          "type": "string",
+          "enum": [
+            "720p",
+            "1080p"
+          ],
+          "default": "1080p"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": [
+        "type",
+        "role"
+      ],
+      "properties": {
+        "type": {
+          "const": "video"
+        },
+        "role": {
+          "const": "source_video"
+        },
+        "asset_id": {
+          "type": "string",
+          "pattern": "^asset_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "asset_id"
+          ],
+          "not": {
+            "required": [
+              "url"
+            ],
+            "properties": {
+              "url": {}
+            }
+          },
+          "properties": {
+            "asset_id": {}
+          }
+        },
+        {
+          "required": [
+            "url"
+          ],
+          "not": {
+            "required": [
+              "asset_id"
+            ],
+            "properties": {
+              "asset_id": {}
+            }
+          },
+          "properties": {
+            "url": {}
+          }
+        }
+      ],
+      "additionalProperties": false
+    },
+    "prompt": {
+      "type": "object",
+      "required": [
+        "type",
+        "role",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "role": {
+          "const": "prompt"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
