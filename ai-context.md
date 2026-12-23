@@ -8,6 +8,7 @@
 - Generate transport clients from [OpenAPI 3.1](specification/v0.1/openapi/openapi.yaml). The shared resource schemas are under [`specification/v0.1/openapi/schemas/`](specification/v0.1/openapi/schemas/resources.schema.json). Seven request schemas and valid/rejected request examples are grouped under [`specification/v0.1/openapi/media/`](specification/v0.1/openapi/media/image-generate.schema.json) and [`specification/v0.1/examples/`](specification/v0.1/examples/).
 - OpenAPI describes stable HTTP envelopes and resources. After discovery, validate the selected operation's `input` and supplied `parameters` against that model's live capability `request_schema`. It is the source of truth for supported roles, combinations, defaults and ranges.
 - Run `./scripts/run-local.sh` to exercise the Python simulator and all available client examples without credentials or network access. Simulator data is in memory and its output bytes are placeholders.
+- Run `npm ci && npm test` for the machine-readable contract and HTTP compatibility suite. The local command does not use an external base URL. The opt-in provider suite can submit generations, so only point it to a dedicated test account. See [compatibility and version rules](compatibility/README.md) and [versioning](specification/versioning.md).
 
 ## Choose an operation
 

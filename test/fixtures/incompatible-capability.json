@@ -1,0 +1,15 @@
+{
+  "model": "demo-image",
+  "asset_upload": true,
+  "operations": [
+    {
+      "operation": "image.generate",
+      "input_types": ["text"],
+      "request_schema": {"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"input": {"type": "array"}}},
+      "output_roles": [
+        {"role": "primary", "type": "image", "min_per_item": 0, "max_per_item": 1}
+      ],
+      "features": []
+    }
+  ]
+}

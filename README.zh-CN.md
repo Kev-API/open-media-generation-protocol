@@ -2,7 +2,7 @@
 
 一套用于图片、视频、音乐、语音和音效的开放协议。提交生成任务，跟踪状态，再下载产物或将其用作下一次生成的素材。
 
-**v0.1.0-draft · 尚未发布** · [English](README.md) · [AI Agent 指南](ai-context.md) · [分类调用指南](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+**v0.1.0-draft · 尚未发布** · [English](README.md) · [AI Agent 指南](ai-context.md) · [分类调用指南](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [兼容性测试](compatibility/README.md) · [版本规则](specification/versioning.md) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
 ## 从提示词到一张图片
 
@@ -93,6 +93,7 @@ curl --fail "$BASE_URL/v1/assets/asset_1/content" \
 ## 继续阅读
 
 - **本地运行**可以使用[cURL、Python 和 TypeScript 示例](examples/README.md)。执行 `./scripts/run-local.sh` 会启动内存模拟服务，并检查能力发现、异步提交、按键恢复、轮询和产物下载。
+- **验证兼容性**可运行 `npm ci && npm test`，详见[兼容性套件](compatibility/README.md)。默认只连接本地模拟服务。单独的命令可以指向专用服务商测试环境。
 - **按场景查阅**[快速开始](guides/quickstart.md)、[生图](guides/images.md)、[视频](guides/video.md)、[音频](guides/audio.md)、[恢复任务](guides/track-and-recover.md)和[事件回调](guides/events-and-webhooks.md)。
 - **集成实现**可从[OpenAPI 3.1 契约](specification/v0.1/openapi/openapi.yaml)生成 HTTP 客户端。提交前仍需读取所选模型的实时能力，并按其 Schema 校验具体输入。虚构样例按场景放在[规范样例目录](specification/v0.1/examples/)。
 - **应用开发者**可以查阅[任务调用指南](ai-context.md)，了解轮询、限时等待和重试行为。

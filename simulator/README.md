@@ -6,7 +6,7 @@ The simulator is a deterministic, in-memory teaching service. It never calls a m
 python3 simulator/server.py --port 8787
 ```
 
-The service listens on `http://127.0.0.1:8787`. Every request needs `Authorization: Bearer local-dev` and `OMGP-Version: v0.1.0-draft`. It exposes capability discovery, Generation creation and lookup, by-key recovery, cancellation, one-shot SSE snapshots, Asset upload, metadata and content download. Its supported fictional models are listed in the server source.
+The service listens on `http://127.0.0.1:8787`. Every request needs `Authorization: Bearer local-dev` and `OMGP-Version: v0.1.0-draft`. It exposes capability discovery, Generation creation and lookup, by-key recovery, cancellation, one-shot SSE snapshots, PNG and generic-file Asset upload, metadata and content download. It rejects image formats outside PNG and video/audio uploads because it does not inspect their media metadata. Its supported fictional models are listed in the server source.
 
 Run the full offline flow from another shell with `./scripts/run-local.sh`. The script starts and stops its own server and runs the Python, cURL and Node TypeScript clients.
 

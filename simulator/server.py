@@ -13,6 +13,7 @@ import base64
 import hashlib
 import json
 import re
+import struct
 import threading
 import time
 import uuid
@@ -139,6 +140,7 @@ class Store:
 
 
 STORE = Store()
+TASK_DELAY_SECONDS = 0.15
 
 
 def problem(code: str, title: str, status: int, detail: str, request_id: str, retryable: bool, param: str | None = None) -> dict:
@@ -233,7 +235,9 @@ class Handler(BaseHTTPRequestHandler):
         print(f"{self.address_string()} - {fmt % args}", flush=True)
 
     def request_id(self) -> str:
-        return self.headers.get("X-Request-ID") or f"req_{uuid.uuid4().hex[:12]}"
+        if not hasattr(self, "_request_id"):
+            self._request_id = self.headers.get("X-Request-ID") or f"req_{uuid.uuid4().hex[:12]}"
+        return self._request_id
 
     def auth_error(self) -> dict | None:
         if self.headers.get("OMGP-Version") != VERSION:
@@ -371,8 +375,8 @@ class Handler(BaseHTTPRequestHandler):
                 "deadline_at": parse_iso_after(1800),
                 "outputs": [],
                 "_created_monotonic": created,
-                "_ready_monotonic": created + 0.15,
-                "_running_monotonic": created + 0.03,
+                "_ready_monotonic": created + TASK_DELAY_SECONDS,
+                "_running_monotonic": created + min(0.03, TASK_DELAY_SECONDS / 2),
                 "_body": body,
             }
             STORE.generations[generation_id] = generation
@@ -440,12 +444,16 @@ class Handler(BaseHTTPRequestHandler):
     def public_generation(self, generation: dict) -> dict:
         return {key: value for key, value in generation.items() if not key.startswith("_")}
 
-    def respond_generation(self, generation: dict) -> None:
+    def respond_generation(self, generation: dict, lookup_response: bool = False) -> None:
         value = self.public_generation(generation)
         headers = {"Location": f"/v1/generations/{generation['id']}"}
         wait = self.wait_seconds()
         if wait > 0:
             headers["Preference-Applied"] = f"wait={wait}"
+        if lookup_response and generation["status"] in {"queued", "running"}:
+            headers["Retry-After"] = 1
+            self.send_json(200, value, headers=headers)
+            return
         if generation["status"] in {"succeeded", "partial", "failed", "cancelled"}:
             self.send_json(200, value, headers=headers)
         else:
@@ -462,7 +470,7 @@ class Handler(BaseHTTPRequestHandler):
         if not generation:
             self.send_problem(problem("not_found", "Generation not found", 404, "No generation is bound to this key.", self.request_id(), False))
             return
-        self.respond_generation(generation)
+        self.respond_generation(generation, lookup_response=True)
 
     def get_generation(self, generation_id: str) -> None:
         with STORE.lock:
@@ -534,9 +542,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         content_type = self.headers.get("Content-Type", "application/octet-stream").split(";", 1)[0]
         asset_type = "image" if content_type.startswith("image/") else "video" if content_type.startswith("video/") else "audio" if content_type.startswith("audio/") else "file"
+        dimensions = None
+        if content_type == "image/png" and len(raw) >= 24 and raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            dimensions = struct.unpack(">II", raw[16:24])
+        if asset_type == "image" and not dimensions:
+            self.send_problem(problem("unsupported_media_type", "Unsupported media type", 415, "The simulator accepts PNG image uploads only.", self.request_id(), False))
+            return
+        if asset_type in {"video", "audio"}:
+            self.send_problem(problem("unsupported_media_type", "Unsupported media type", 415, "The simulator does not inspect uploaded video or audio metadata.", self.request_id(), False))
+            return
         with STORE.lock:
             asset_id = STORE.next_asset_id()
             asset = {"id": asset_id, "object": "asset", "type": asset_type, "mime_type": content_type, "size_bytes": len(raw), "created_at": now_iso(), "expires_at": parse_iso_after(3600), "_bytes": raw}
+            if dimensions:
+                asset.update({"width_pixels": dimensions[0], "height_pixels": dimensions[1]})
             STORE.assets[asset_id] = asset
         self.send_json(201, {key: value for key, value in asset.items() if not key.startswith("_")}, headers={"Location": f"/v1/assets/{asset_id}"})
 
@@ -569,9 +588,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the local Open Media Generation Protocol simulator.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--task-delay", type=float, default=0.15)
     args = parser.parse_args()
+    global TASK_DELAY_SECONDS
+    TASK_DELAY_SECONDS = max(0.01, args.task_delay)
     server = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"OMGP simulator listening on http://{args.host}:{args.port}", flush=True)
+    print(f"OMGP simulator listening on http://{args.host}:{server.server_port}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

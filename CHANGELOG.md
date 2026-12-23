@@ -6,6 +6,7 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- Static contract tests, strict JSON Schema 2020-12 validation, local and configurable HTTP compatibility checks, incompatible control fixtures, GitHub Actions and protocol version/release policy.
 - A zero dependency in-memory simulator with capability discovery, asynchronous Generation lifecycle, idempotency recovery, Asset upload/download, cancellation and one-shot SSE snapshots.
 - Runnable cURL, Python 3 and Node 22 TypeScript examples plus `scripts/run-local.sh` for an offline end-to-end flow.
 - OpenAPI 3.1 HTTP contract and JSON Schema 2020-12 definitions for stable resources, plus seven operation-specific request schemas and valid or rejected examples.
@@ -20,6 +21,7 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Changed
 
+- Tightened the shared Generation and capability schemas after compatibility checks found missing strict types and missing primary-output cardinality constraints. Corrected local by-key recovery status and uploaded PNG dimensions.
 - Input roles are required in the draft. Capability responses replace the flat parameter map with `request_schema` and `output_roles`.
 - Each successful item has one primary asset. Terminal `usage` measures successful primary images or actual seconds. [Execution errors](specification/v0.1/errors.md#execution-errors) describe missing outputs and per-item failures.
 - A positive `Prefer: wait=N` budget is capped at 120 seconds. Default submission remains asynchronous.

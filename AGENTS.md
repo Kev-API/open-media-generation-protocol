@@ -41,4 +41,6 @@ PY
 
 Run `./scripts/run-local.sh` to start the simulator and exercise the cURL, Python and available TypeScript clients end to end. This local run needs cURL and Python 3. Node 22 or newer enables the TypeScript example. No package installation or external network call is required.
 
+Use Node.js 22.19.0 or newer. Run `npm ci && npm test` for OpenAPI 3.1 validation, static contract checks and local HTTP compatibility checks. Run `npm run release:check` to verify version metadata. `npm run release:dry-run` rehearses a local annotated tag and removes the temporary tag. See [compatibility and versioning](compatibility/README.md).
+
 Follow all changed links, check heading anchors and run `git diff --check` for tracked changes. Check new files separately. Report the checks you ran and the limits of the evidence. Draft examples do not establish provider support.

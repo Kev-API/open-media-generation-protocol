@@ -621,7 +621,8 @@
             },
             "properties": {
               "outputs": {
-                "maxItems": 0
+                "maxItems": 0,
+                "type": "array"
               }
             }
           }
@@ -644,7 +645,8 @@
             ],
             "properties": {
               "outputs": {
-                "minItems": 1
+                "minItems": 1,
+                "type": "array"
               },
               "progress": {
                 "const": 100
@@ -691,10 +693,12 @@
             ],
             "properties": {
               "outputs": {
-                "minItems": 1
+                "minItems": 1,
+                "type": "array"
               },
               "progress": {
-                "maximum": 99
+                "maximum": 99,
+                "type": "integer"
               }
             },
             "not": {
@@ -726,10 +730,12 @@
             ],
             "properties": {
               "outputs": {
-                "maxItems": 0
+                "maxItems": 0,
+                "type": "array"
               },
               "progress": {
-                "maximum": 99
+                "maximum": 99,
+                "type": "integer"
               }
             }
           }
@@ -752,10 +758,12 @@
             ],
             "properties": {
               "outputs": {
-                "maxItems": 0
+                "maxItems": 0,
+                "type": "array"
               },
               "progress": {
-                "maximum": 99
+                "maximum": 99,
+                "type": "integer"
               }
             },
             "not": {
@@ -807,7 +815,8 @@
                 },
                 "properties": {
                   "image_count": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -835,9 +844,11 @@
               "usage": {
                 "properties": {
                   "image_count": {
-                    "minimum": 1
+                    "minimum": 1,
+                    "type": "integer"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -881,7 +892,8 @@
                 },
                 "properties": {
                   "image_count": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -909,9 +921,11 @@
               "usage": {
                 "properties": {
                   "image_count": {
-                    "minimum": 1
+                    "minimum": 1,
+                    "type": "integer"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -955,7 +969,8 @@
                 },
                 "properties": {
                   "video_seconds": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -983,9 +998,11 @@
               "usage": {
                 "properties": {
                   "video_seconds": {
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "type": "number"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1029,7 +1046,8 @@
                 },
                 "properties": {
                   "video_seconds": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1057,9 +1075,11 @@
               "usage": {
                 "properties": {
                   "video_seconds": {
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "type": "number"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1103,7 +1123,8 @@
                 },
                 "properties": {
                   "audio_seconds": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1131,9 +1152,11 @@
               "usage": {
                 "properties": {
                   "audio_seconds": {
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "type": "number"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1177,7 +1200,8 @@
                 },
                 "properties": {
                   "audio_seconds": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1205,9 +1229,11 @@
               "usage": {
                 "properties": {
                   "audio_seconds": {
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "type": "number"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1251,7 +1277,8 @@
                 },
                 "properties": {
                   "audio_seconds": {}
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1279,9 +1306,11 @@
               "usage": {
                 "properties": {
                   "audio_seconds": {
-                    "exclusiveMinimum": 0
+                    "exclusiveMinimum": 0,
+                    "type": "number"
                   }
-                }
+                },
+                "type": "object"
               }
             }
           }
@@ -1564,7 +1593,311 @@
           }
         }
       },
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "properties": {
+            "output_roles": {
+              "type": "array",
+              "contains": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "const": "primary"
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              },
+              "minContains": 1,
+              "maxContains": 1
+            }
+          }
+        },
+        {
+          "properties": {
+            "output_roles": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "if": {
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ]
+                },
+                "then": {
+                  "properties": {
+                    "min_per_item": {
+                      "const": 1
+                    },
+                    "max_per_item": {
+                      "const": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "image.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "image"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "image.edit"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "image"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "video.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "video"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "video.edit"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "video"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "music.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "audio"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "speech.synthesize"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "audio"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operation": {
+                "const": "audio.generate"
+              }
+            },
+            "required": [
+              "operation"
+            ]
+          },
+          "then": {
+            "properties": {
+              "output_roles": {
+                "type": "array",
+                "contains": {
+                  "type": "object",
+                  "properties": {
+                    "role": {
+                      "const": "primary"
+                    },
+                    "type": {
+                      "const": "audio"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "type"
+                  ]
+                },
+                "minContains": 1,
+                "maxContains": 1
+              }
+            }
+          }
+        }
+      ]
     },
     "Capabilities": {
       "type": "object",

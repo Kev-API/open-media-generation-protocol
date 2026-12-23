@@ -15,7 +15,7 @@ For example, a proposal for first-frame inputs should say whether the model can 
 
 - Keep each change focused. Separate editorial fixes from changes to protocol behavior.
 - Update the English text, the matching Chinese walkthrough, agent guidance and changelog where affected. Reuse the same IDs and JSON examples across translations.
-- Follow the [local checks](AGENTS.md#local-checks). Describe what you checked and what still requires a provider or simulator.
+- Follow the [local checks](AGENTS.md#local-checks) and run the [compatibility suite](compatibility/README.md). Describe what you checked and what still requires a provider or simulator.
 - Include only original material or material you have permission to contribute. Cite relevant external documentation.
 
 The draft has no published compatibility guarantee. A proposed change remains a proposal until reviewed and accepted. Contributions are covered by the repository’s [Apache License 2.0](LICENSE) unless explicitly stated otherwise.

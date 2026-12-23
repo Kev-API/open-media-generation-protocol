@@ -1,0 +1,24 @@
+{
+  "id": "gen_invalid_unit",
+  "object": "generation",
+  "model": "demo-video",
+  "operation": "video.generate",
+  "status": "succeeded",
+  "revision": 3,
+  "created_at": "2026-12-23T10:00:00Z",
+  "updated_at": "2026-12-23T10:00:05Z",
+  "deadline_at": "2026-12-23T10:30:00Z",
+  "finished_at": "2026-12-23T10:00:05Z",
+  "progress": 100,
+  "outputs": [
+    {
+      "id": "asset_wrong_unit",
+      "index": 0,
+      "type": "video",
+      "role": "primary",
+      "mime_type": "video/mp4",
+      "duration_seconds": 5
+    }
+  ],
+  "usage": {"audio_seconds": 5}
+}

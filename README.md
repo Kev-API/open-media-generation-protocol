@@ -2,7 +2,7 @@
 
 One API for images, video, music, speech and sound effects. Submit a generation, follow its status, then download or reuse the resulting assets.
 
-**v0.1.0-draft · Unreleased** · [简体中文](README.zh-CN.md) · [For AI agents](ai-context.md) · [Integration guides](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [Contribute](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+**v0.1.0-draft · Unreleased** · [简体中文](README.zh-CN.md) · [For AI agents](ai-context.md) · [Integration guides](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [Compatibility suite](compatibility/README.md) · [Version policy](specification/versioning.md) · [Contribute](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
 ## Follow one generation
 
@@ -93,6 +93,7 @@ The draft uses the same submission path for all five categories. Check the selec
 ## Where to go next
 
 - **Run locally** with the [cURL, Python and TypeScript examples](examples/README.md). `./scripts/run-local.sh` starts the in-memory simulator and checks discovery, asynchronous submission, by-key recovery, polling and asset download.
+- **Check compatibility** with [`npm ci && npm test`](compatibility/README.md). The default suite runs only against the local simulator. A separate command can target a dedicated provider test environment.
 - **Choose a task guide** for [quickstart](guides/quickstart.md), [images](guides/images.md), [video](guides/video.md), [audio](guides/audio.md), [recovery](guides/track-and-recover.md) or [events](guides/events-and-webhooks.md).
 - **Build a client** from the [OpenAPI 3.1 contract](specification/v0.1/openapi/openapi.yaml). Check the live model capability before validating operation-specific inputs against the returned schema. Fictional examples are grouped under [specification examples](specification/v0.1/examples/).
 - **Application developers** can [follow the task lifecycle](ai-context.md) for polling, bounded waits and retries.
