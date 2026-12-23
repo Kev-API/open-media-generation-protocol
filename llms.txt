@@ -1,0 +1,32 @@
+# Open Media Generation Protocol
+
+> Unreleased draft for image, video, music, speech and sound generation. The examples illustrate the design. No service is bundled. Resolve relative links from this repository's root.
+
+## Calling the protocol
+
+- [Integration guide](ai-context.md) — choose an operation, track a generation and recover from an interrupted request.
+- [First generation](README.md#follow-one-generation) — submit an image request, poll by ID and download the result.
+- [简体中文](README.zh-CN.md) — 生图调用示例与操作分类。
+- [Core protocol · Chinese guide](specification/v0.1/overview.zh-CN.md) — find the rule for request admission, recovery, cancellation or expiry.
+- [Protocol and resource map](specification/v0.1/overview.md) — API version, authentication and the Generation, Asset and event surfaces.
+- [Submission and wait semantics](specification/v0.1/generations.md) — HTTP 200/202 and the bounded `Prefer: wait` mode.
+- [Model capabilities and inputs](specification/v0.1/capabilities.md) — operation schemas, input roles and advertised output roles.
+- [Five media profiles](specification/v0.1/media/overview.md) — common units and links to image, video, music, speech and sound-effect rules.
+- [Five media profiles · Chinese guide](specification/v0.1/media/overview.zh-CN.md) — 五类操作、角色和结果单位速查。
+- [Image profile](specification/v0.1/media/image.md) · [Video profile](specification/v0.1/media/video.md) · [Music profile](specification/v0.1/media/music.md) · [Speech profile](specification/v0.1/media/speech.md) · [Sound effects profile](specification/v0.1/media/sound-effects.md).
+- [Lifecycle and cancellation](specification/v0.1/lifecycle.md) — states, terminal outcomes, revisions and partial item results.
+- [Idempotency and recovery](specification/v0.1/idempotency.md) — JCS request identity and safe POST retry.
+- [Asset identity and access](specification/v0.1/assets.md) — outputs, stable IDs, URLs and retention.
+- [Error and retry policy](specification/v0.1/errors.md) — RFC 9457 and stable codes.
+- [Events and SSE](specification/v0.1/events.md) — revision-based reconnect.
+- [Verified webhooks](specification/v0.1/webhooks.md) — verified destinations, terminal completion events, HMAC, retry and deduplication.
+- [Design decisions](specification/v0.1/decisions.md) — standards adopted and provider-specific boundaries.
+- [Required review cases](specification/v0.1/review.md) — concurrency and failure scenarios to verify.
+
+## Working on the specification
+
+- [Contribution guide](CONTRIBUTING.md) — propose a change and describe its compatibility impact.
+- [Repository conventions](AGENTS.md) — maintain and validate the documents.
+- [Change history](CHANGELOG.md) — distinguish draft changes from releases.
+- [Security policy](SECURITY.md) — route sensitive reports privately.
+- [License](LICENSE) — Apache License 2.0.

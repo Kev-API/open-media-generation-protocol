@@ -1,0 +1,42 @@
+# Maintaining the Open Media Generation Protocol
+
+For client integration, start with [ai-context.md](ai-context.md). This file covers work on the repository.
+
+## Scope
+
+- The repository contains the protocol draft and supporting documentation. No runtime, package installation, credentials or network access are needed to review the current draft.
+- Keep the protocol independent of any provider’s hostname, billing, retention settings and internal implementation. Use fictional examples.
+- Label proposed operations and optional capabilities. Keep draft identifiers distinct from published versions. Record changes under Unreleased in [CHANGELOG.md](CHANGELOG.md).
+- Describe observable behavior and compatibility before changing the interface. For changes to retries or task state, include a lost-response example. For media parameters, specify units and combinations the provider can reject.
+
+## Documentation
+
+- Keep [README.md](README.md) and [README.zh-CN.md](README.zh-CN.md) in sync. Translate prose and preserve identical request and response examples.
+- Use [llms.txt](llms.txt) as a short index. Link to existing files with repository-relative paths. Keep [ai-context.md](ai-context.md) focused on client decisions, status handling and recovery.
+- Distinguish transport status from task status, generation IDs from asset IDs, and asset retention from URL expiry. Show how to recover an existing task before suggesting a new submission.
+- Keep private credentials, signed URLs, account identifiers and internal deployment notes out of examples. Follow [SECURITY.md](SECURITY.md) for sensitive reports.
+
+## Local checks
+
+Run this offline check from the repository root with Python 3. It compares the two walkthroughs and parses the embedded JSON.
+
+```sh
+python3 - <<'PY'
+import json, re
+from pathlib import Path
+
+def samples(name):
+    content = Path(name).read_text(encoding="utf-8")
+    return re.findall(r"`{3}(sh|json)\n(.*?)\n`{3}", content, re.S)
+
+blocks = samples("README.md")
+assert blocks and blocks == samples("README.zh-CN.md")
+for lang, body in blocks:
+    if lang == "json":
+        json.loads(body)
+    elif "--data '" in body:
+        json.loads(body.split("--data '", 1)[1].rsplit("'", 1)[0])
+PY
+```
+
+Follow all changed links, check heading anchors and run `git diff --check` for tracked changes. Check new files separately. Report the checks you ran and the limits of the evidence. Draft examples do not establish provider support.

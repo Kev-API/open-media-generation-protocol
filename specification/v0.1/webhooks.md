@@ -1,0 +1,74 @@
+# Verified completion webhooks
+
+[Core](overview.md) · [Events](events.md) · [Bounded wait](generations.md#choose-a-wait-budget)
+
+A webhook is an at-least-once notice that a Generation reached a terminal state. Emit one logical `generation.completed` event for its committed terminal revision, then retry that same event as needed. An authorized GET of the Generation is authoritative. Polling remains mandatory and is always available. Notifications never authorize media reads.
+
+## Register a destination
+
+Callbacks are optional. An implementation that advertises `webhook` MUST provide these operations.
+
+| Request | Result |
+|---|---|
+| `POST /v1/webhook-destinations` | Accept `{"url":"https://callbacks.example.com/omgp"}`. Return `201` with a pending destination and a new 256-bit secret exactly once. |
+| `GET /v1/webhook-destinations?limit=20` | Paginated `200` list of the caller’s destinations. |
+| `GET /v1/webhook-destinations/{id}` | `200` metadata and verification status. Never return a secret. |
+| `POST /v1/webhook-destinations/{id}/rotate-secret` | `200` and a new secret exactly once. Retain the old key for 24 hours after the new key is activated by challenge. |
+| `DELETE /v1/webhook-destinations/{id}` | `204`; disable the destination. Repeating is idempotent. |
+
+Keep responses private and non-cacheable. Accept only HTTPS on ports 443 or 8443. Reject URL credentials, fragments, IP literals, loopback, private, link-local, multicast and platform metadata targets. Validate DNS on registration and immediately before each connection to mitigate rebinding. Resolve through a pinned checked address while preserving the HTTPS hostname and certificate verification. Deny redirects and non-2xx challenge replies. Apply network egress controls in addition to application checks.
+
+A registration response includes `{"id":"whd_1","status":"pending","secret":"whsec_<base64url>"}`. The secret uses a 32-byte cryptographically secure random value, base64url without padding. Store it encrypted. Never log or include it in list/read responses.
+
+Prove destination control before activation. Send a signed `webhook.verify` CloudEvent whose data contains a random, single-use `challenge` nonce. Use the same delivery signature headers and signing procedure defined below. The receiver MUST verify the signature before replying within five seconds with `200` and JSON `{"challenge":"<same nonce>"}`. Set a five-minute challenge deadline. A failed or expired check leaves a new destination inactive.
+
+For rotation, retain the current key while challenging with the new key. Activate the new key only after the signed challenge succeeds. During the 24-hour overlap after activation, sign deliveries with both keys and keep both `v1` signatures in the header. The receiver MUST accept signatures from both keys during that interval. A failed or expired rotation challenge leaves the old key active. Reverify after URL or owner changes.
+
+A Generation references a verified `destination_id`. The URL cannot be supplied per generation. All destination operations are project-scoped, authenticated and audited. Changing a URL requires a new destination and a new proof of control. Disabling a destination stops new events and all further delivery attempts. A provider MUST NOT redirect delivery to a different URL without revalidation and new proof. A configured destination receives one completion event only after the Generation reaches `succeeded`, `partial`, `failed` or `cancelled`.
+
+## Event envelope and signature
+
+Deliver the terminal revision as one [structured CloudEvent](https://github.com/cloudevents/spec). Its unique `event.id` is stable across retries. Use `type: generation.completed`, `subject: generations/{id}`, `time` for the terminal commit and `source` scoped to the provider project. In `data`, include only `generation_id`, terminal `revision`, terminal `status`, `model` and `operation`. Do not send media, signed URLs, prompts, input URLs, user metadata or billing records. The consumer fetches any authorized details over the API.
+
+```json
+{
+  "specversion": "1.0",
+  "id": "evt_01",
+  "source": "omgp://provider/project_1",
+  "type": "generation.completed",
+  "subject": "generations/gen_1",
+  "time": "2026-12-23T08:00:04Z",
+  "datacontenttype": "application/json",
+  "data": {
+    "generation_id": "gen_1",
+    "revision": 4,
+    "status": "succeeded",
+    "model": "demo-image",
+    "operation": "image.generate"
+  }
+}
+```
+
+Each HTTP attempt has this form.
+
+```http
+POST /customer/callback HTTP/1.1
+Content-Type: application/cloudevents+json
+webhook-id: evt_01
+webhook-timestamp: 1798012800
+webhook-signature: v1,<base64-hmac-sha256>
+```
+
+Set `webhook-id` to the event ID, stable across retries. The timestamp is the attempt time in Unix seconds and changes on retry. Sign the exact UTF-8 `{id}.{timestamp}.{raw_body}` bytes with HMAC-SHA256 and the decoded webhook key. Encode the signature with standard Base64. Compare signatures in constant time. Reject malformed signatures, duplicate keys in the body and timestamps outside the default 300-second tolerance. Receiver deduplication SHOULD retain event IDs at least as long as the provider retries. A rotation delivery may contain multiple space-separated `v1,<base64>` signatures, one per active key. Accept any valid active signature during the overlap.
+
+The registration challenge uses the same headers and HMAC scheme, with its own stable challenge event ID. The receiver validates the signature and nonce, then echoes that nonce. The sender activates the destination only when the response is timely, successful and exact.
+
+## Delivery guarantees
+
+- Deliver the terminal event at least once. Retries reuse the same event ID, terminal revision and body. Receivers deduplicate by event ID and read the authoritative generation. Repeating a side effect by event ID is forbidden.
+- Retry network timeouts, `408`, `425`, `429` and `5xx` with exponential backoff, jitter and `Retry-After` where bounded by policy. Retain and retry for at least 24 hours after event creation.
+- Any `2xx` response acknowledges delivery. Do not follow `3xx`. Other `4xx` are permanent and are not retried. A `410` disables the destination, stops future delivery and alerts its owner.
+- Keep a safe delivery record with event ID, destination ID, attempt time, result class and request ID. Redelivery sends the same event ID; it never creates a new Generation or settlement. Providers MUST support authorized inspection and manual redelivery through the API or provider console.
+- Delivery failure does not change generation state, outcome, assets or usage. If automatic retries expire, keep the resource available for polling and report delivery exhaustion separately.
+
+Do not put callback credentials or complete signed media URLs in delivery logs.

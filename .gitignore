@@ -1,0 +1,18 @@
+# Local system and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Private environment and local logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Local example dependencies and caches
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
