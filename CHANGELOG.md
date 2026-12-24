@@ -6,6 +6,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Fixed
 
+- Preserve qualified video task IDs across submit, polling and download. Accept an empty error string. Quarantine contradictory references and unparseable receipts.
+
 - Separated webhook destination read responses from create and secret rotation responses so one-time secrets validate without weakening the read schema. Added an explicit verify operation so clients can install the returned secret before the signed challenge.
 - Made webhook secret rotation recoverable after a lost response. Replaying the same required `Idempotency-Key` returns the same encrypted one-time secret.
 

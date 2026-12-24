@@ -6,9 +6,11 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"github.com/Kev-API/open-media-generation-protocol/core"
 	"github.com/Kev-API/open-media-generation-protocol/providers/transport"
 	"io"
+	"net/url"
 	"slices"
 	"strings"
 )
@@ -133,10 +135,46 @@ func Image(r io.Reader) (core.Result, error) {
 	}
 	return core.Result{Files: []core.Handle{h}}, nil
 }
+
+// These errors carry no upstream values. They remain unknown submissions.
+var (
+	ErrVideoResponse  = fmt.Errorf("unreadable video response: %w", core.ErrUnknown)
+	ErrVideoReference = fmt.Errorf("ambiguous video reference: %w", core.ErrUnknown)
+)
+
+// Some compatible gateways qualify their opaque task ID with a namespace.
+// Both parts must independently be safe in a single URL segment.
+func videoID(value string) bool {
+	prefix, id, qualified := strings.Cut(value, ":")
+	return len(value) <= 255 && transport.ID(prefix) && (!qualified || transport.ID(id))
+}
+
+func videoRef(id, task string) (string, bool) {
+	if id == "" {
+		id = task
+	}
+	if !videoID(id) {
+		return "", false
+	}
+	if task == "" || task == id {
+		return id, true
+	}
+	if !videoID(task) {
+		return "", false
+	}
+	if _, suffix, ok := strings.Cut(task, ":"); ok && suffix == id {
+		return task, true
+	}
+	if _, suffix, ok := strings.Cut(id, ":"); ok && suffix == task {
+		return id, true
+	}
+	return "", false
+}
+
 func (a *Adapter) video(ctx context.Context, id string, body any) (core.Result, error) {
 	path := "/videos"
 	if id != "" {
-		path += "/" + id
+		path += "/" + url.PathEscape(id)
 	}
 	r, e := a.http.Call(ctx, path, body, false)
 	if e != nil {
@@ -150,23 +188,24 @@ func (a *Adapter) video(ctx context.Context, id string, body any) (core.Result, 
 	}
 	if core.Decode(r, 1<<20, &v) != nil {
 		if id == "" {
-			return core.Result{}, core.ErrUnknown
+			return core.Result{}, ErrVideoResponse
 		}
 		return core.Result{}, core.ErrRetry
 	}
-	if v.Error != nil {
+	if v.Error != nil && v.Error != "" {
 		return core.Result{}, core.ErrRejected
 	}
-	if v.ID == "" {
-		v.ID = v.Task
-	}
 	if id == "" {
-		if !transport.ID(v.ID) {
-			return core.Result{}, core.ErrUnknown
+		ref, ok := videoRef(v.ID, v.Task)
+		if !ok {
+			return core.Result{}, ErrVideoReference
 		}
-		id = v.ID
-	} else if v.ID != "" && v.ID != id {
-		return core.Result{}, core.ErrOutput
+		id = ref
+	} else if v.ID != "" || v.Task != "" {
+		ref, ok := videoRef(v.ID, v.Task)
+		if !ok || ref != id {
+			return core.Result{}, core.ErrOutput
+		}
 	}
 	switch strings.ToLower(v.Status) {
 	case "completed", "success", "succeeded":
@@ -179,7 +218,7 @@ func (a *Adapter) video(ctx context.Context, id string, body any) (core.Result, 
 	return core.Result{Remote: id}, nil
 }
 func (a *Adapter) Poll(ctx context.Context, id string) (core.Result, error) {
-	if a.profile.Operation != "video.generate" || !transport.ID(id) {
+	if a.profile.Operation != "video.generate" || !videoID(id) {
 		return core.Result{}, core.ErrRejected
 	}
 	return a.video(ctx, id, nil)
@@ -191,8 +230,8 @@ func (a *Adapter) Fetch(ctx context.Context, h core.Handle) (io.ReadCloser, erro
 		}
 		return a.http.Download(ctx, h.URL)
 	}
-	if !transport.ID(h.ID) {
+	if !videoID(h.ID) {
 		return nil, core.ErrOutput
 	}
-	return a.http.Call(ctx, "/videos/"+h.ID+"/content", nil, false)
+	return a.http.Call(ctx, "/videos/"+url.PathEscape(h.ID)+"/content", nil, false)
 }
