@@ -13,6 +13,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- Experimental Go core with versioned model profiles, seven operation validators and an offline provider contract harness.
+
 - Static contract tests, strict JSON Schema 2020-12 validation, local and configurable HTTP compatibility checks, incompatible control fixtures, GitHub Actions and protocol version/release policy.
 - A zero dependency in-memory simulator with capability discovery, asynchronous Generation lifecycle, idempotency recovery, Asset upload/download, cancellation and one-shot SSE snapshots.
 - Runnable cURL, Python 3 and Node 22 TypeScript examples plus `scripts/run-local.sh` for an offline end-to-end flow.
