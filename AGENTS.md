@@ -4,7 +4,7 @@ For client integration, start with [ai-context.md](ai-context.md). This file cov
 
 ## Scope
 
-- The repository contains the protocol draft, supporting documentation and a local in-memory teaching simulator. It has no production runtime. Reviewing the specification needs no dependencies, credentials or network access. Running the simulator requires Python 3; the cURL and Python examples use the system runtimes, and the TypeScript example uses Node 22 or newer.
+- The repository contains the protocol draft, SDKs, experimental Go modules, an optional PostgreSQL gateway and an in-memory teaching simulator. Keep paid dispatch off in tests. Run scripts/test-implementation.sh for implementation changes. Reviewing the specification needs no dependencies, credentials or network access. Running the simulator requires Python 3; the cURL and Python examples use the system runtimes, and the TypeScript example uses Node 22 or newer.
 - Keep the protocol independent of any provider’s hostname, billing, retention settings and internal implementation. Use fictional examples.
 - Label proposed operations and optional capabilities. Keep draft identifiers distinct from published versions. Record changes under Unreleased in [CHANGELOG.md](CHANGELOG.md).
 - Describe observable behavior and compatibility before changing the interface. For changes to retries or task state, include a lost-response example. For media parameters, specify units and combinations the provider can reject.

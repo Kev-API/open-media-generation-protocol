@@ -20,3 +20,49 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run release:check
+
+  implementation:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: omgp
+          POSTGRES_PASSWORD: fixture
+          POSTGRES_DB: omgp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U omgp"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      OMGP_DATABASE_URL: postgres://omgp:fixture@127.0.0.1:5432/omgp?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.x
+          cache-dependency-path: '**/go.sum'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: ./scripts/test-implementation.sh
+      - name: Check standalone gateway and client packages
+        run: |
+          export OMGP_STORAGE="$RUNNER_TEMP/objects"
+          export OMGP_PROJECT=fixture OMGP_TOKEN=local-omgp-fixture-only
+          export OMGP_COMPAT_BASE_URL=http://127.0.0.1:8090 OMGP_TEST_TOKEN="$OMGP_TOKEN"
+          (cd gateway && GOWORK=off go build -mod=readonly -o "$RUNNER_TEMP/gateway" .)
+          OMGP_ROLE=api "$RUNNER_TEMP/gateway" & api=$!
+          trap 'kill "$api" "$worker" 2>/dev/null || true' EXIT
+          curl -fsS --retry-connrefused --retry 5 "$OMGP_COMPAT_BASE_URL/readyz"
+          OMGP_ROLE=worker "$RUNNER_TEMP/gateway" & worker=$!
+          npm run test:compat
+          ./scripts/check-client-packages.sh

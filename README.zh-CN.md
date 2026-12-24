@@ -4,6 +4,10 @@
 
 **v0.1.0-draft · 尚未发布** · [English](README.md) · [AI Agent 指南](ai-context.md) · [分类调用指南](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [兼容性测试](compatibility/README.md) · [版本规则](specification/versioning.md) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
+## 运行和接入官方实现
+
+使用[独立网关](gateway/README.md)启动带 PostgreSQL 和模拟渠道的本地服务，安装 [Python 或 TypeScript SDK](sdk/README.md) 调用。已有服务嵌入时，先看[执行流程](docs/v1/engineering/implementation.md)和[适配矩阵](docs/v1/engineering/adapter-matrix.md)。当前实现覆盖部分协议能力，默认关闭付费派发。部署前请核对[候选版本清单](docs/v1/engineering/release-candidate.md)。
+
 ## 从提示词到一张图片
 
 下面用虚构 ID 演示调用流程。实际接入需要服务商提供的 `BASE_URL`、鉴权信息和可用模型。仓库同时提供[零依赖本地模拟服务](simulator/README.md)，用于离线演练协议流程。

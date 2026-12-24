@@ -1,1 +1,16 @@
-{"name":"@omgp/client","version":"0.1.0-draft.0","type":"module","license":"Apache-2.0","private":true,"exports":"./client.ts","engines":{"node":">=22.19.0"}}
+{
+  "name": "@omgp/client",
+  "version": "0.1.0-draft.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "private": true,
+  "files": ["dist", "LICENSE"],
+  "exports": {
+    ".": {
+      "types": "./dist/client.d.ts",
+      "import": "./dist/client.js"
+    }
+  },
+  "scripts": {"prepack": "tsc -p tsconfig.json"},
+  "engines": {"node": ">=22.19.0"}
+}

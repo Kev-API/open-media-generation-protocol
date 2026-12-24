@@ -4,6 +4,10 @@ One API for images, video, music, speech and sound effects. Submit a generation,
 
 **v0.1.0-draft · Unreleased** · [简体中文](README.zh-CN.md) · [For AI agents](ai-context.md) · [Integration guides](guides/README.md) · [OpenAPI](specification/v0.1/openapi/openapi.yaml) · [Compatibility suite](compatibility/README.md) · [Version policy](specification/versioning.md) · [Contribute](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
+## Run or integrate the implementation
+
+Start with the [standalone gateway](gateway/README.md) for a local PostgreSQL deployment with a fixture provider. Install the [Python or TypeScript SDK](sdk/README.md) to call it. For embedding, see the [execution model](docs/v1/engineering/implementation.md) and [adapter matrix](docs/v1/engineering/adapter-matrix.md). The available routes cover a subset of the protocol. Paid dispatch is off by default. See the [candidate checklist](docs/v1/engineering/release-candidate.md) before deployment.
+
 ## Follow one generation
 
 This preview uses fictional IDs. A working client will need a provider’s `BASE_URL`, authentication and an available model. The repository also includes a zero dependency [local simulator](simulator/README.md) for offline protocol exercises.

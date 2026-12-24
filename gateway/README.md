@@ -21,3 +21,5 @@ Use separate database and file volumes per installation. Stop admission, drain w
 Verified on 2026-12-25 with PostgreSQL 15.20. A fresh Compose project produced a 568-byte PNG. The local HTTP suite passed the supported image and SSE checks. A pg_dump and file-volume restore to an empty installation preserved byte-identical authorized reads. The fixture profile does not advertise editing, video, direct uploads or cancellation.
 
 Wait for a successful GET /readyz before sending requests, including after restarts. A mapped TCP port alone does not indicate that migrations have completed.
+
+The draft image includes the project license and [third-party dependency texts](THIRD-PARTY-NOTICES.txt) under /licenses. Check [the compatibility matrix](../docs/v1/engineering/adapter-matrix.md) before enabling any route and consult the [upgrade checklist](../docs/v1/engineering/release-candidate.md) for rollback and retirement.

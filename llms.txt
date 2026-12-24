@@ -2,6 +2,13 @@
 
 > Unreleased draft for image, video, music, speech and sound generation. The examples illustrate the design. A local in-memory simulator is bundled for offline exercises. Resolve relative links from this repository's root.
 
+## Using the implementation
+
+- [SDKs](sdk/README.md) — Python and TypeScript installation, task recovery and events.
+- [Gateway](gateway/README.md) — local PostgreSQL deployment, private assets and operator configuration.
+- [Provider matrix](docs/v1/engineering/adapter-matrix.md) — operation and evidence by API family.
+- [Upgrade and retirement](docs/v1/engineering/release-candidate.md) — in-flight tasks, backup and release requirements.
+
 ## Calling the protocol
 
 - [Guide index](guides/README.md) — choose a task-oriented quickstart, image, video, audio, recovery or event guide.

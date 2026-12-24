@@ -19,3 +19,9 @@ For example, a proposal for first-frame inputs should say whether the model can 
 - Include only original material or material you have permission to contribute. Cite relevant external documentation.
 
 The draft has no published compatibility guarantee. A proposed change remains a proposal until reviewed and accepted. Contributions are covered by the repository’s [Apache License 2.0](LICENSE) unless explicitly stated otherwise.
+
+## Contributing an adapter
+
+Select one upstream API family, revision and operation. Document the mapping, accepted inputs, actual output format, acquisition policy, unknown-submit handling, maintainer and retirement procedure in the [support matrix](docs/v1/engineering/adapter-matrix.md). Add synthetic contract cases and transport tests. Keep credentials and private recordings out of Git. A new operation needs a specification proposal and interoperable use cases first.
+
+Run [implementation checks](scripts/test-implementation.sh) after npm ci. Supply a disposable PostgreSQL URL for persistence tests. The controlled [cross-provider exercise](docs/v1/engineering/interoperability.md) also needs a local MP4 fixture. Do not import host code. Use the default local provider for CI.

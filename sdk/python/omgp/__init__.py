@@ -2,7 +2,7 @@
 import json
 import time
 from urllib import request, parse, error
-from ._generated import ROUTES, VERSION, Generation, GenerationCreate, Capabilities
+from ._generated import ROUTES, VERSION, Asset, Generation, GenerationCreate, Capabilities
 
 
 class Problem(Exception):
@@ -71,6 +71,9 @@ class Client:
     def cancel(self, identifier: str) -> Generation:
         return self._call("cancelGeneration", identifier)[0]
 
+    def asset(self, identifier: str) -> Asset:
+        return self._call("getAsset", identifier)[0]
+
     def download(self, asset_id: str) -> bytes:
         return self._call("downloadAsset", asset_id)[0]
 
@@ -91,3 +94,22 @@ def first_frame(generation: Generation, index: int = 0):
         if out["index"] == index and out["role"] == "primary" and out["type"] == "image":
             return {"type": "image", "role": "first_frame", "asset_id": out["id"]}
     raise ValueError("No delivered primary image at this index")
+
+
+def event_snapshot(current: Generation, kind: str, cursor: str, event: dict) -> Generation:
+    """Apply a decoded SSE event. On malformed input, poll Client.get instead."""
+    if not isinstance(event, dict) or kind not in ("generation.snapshot", "generation.reset", "generation.updated"):
+        raise ValueError("Invalid generation event")
+    data = event.get("data")
+    job = data.get("generation") if isinstance(data, dict) else None
+    if (not isinstance(job, dict) or job.get("object") != "generation"
+            or event.get("specversion") != "1.0" or event.get("type") != kind
+            or event.get("subject") != "generations/" + current["id"]
+            or job.get("id") != current["id"] or job.get("model") != current["model"]
+            or job.get("operation") != current["operation"]
+            or type(job.get("revision")) is not int or job["revision"] < 1
+            or type(data.get("revision")) is not int or data["revision"] != job["revision"]
+            or cursor != str(job["revision"]) or not isinstance(job.get("outputs"), list)
+            or job.get("status") not in ("queued", "running", "succeeded", "partial", "cancelled", "failed")):
+        raise ValueError("Event identity or revision mismatch")
+    return job if job["revision"] > current["revision"] else current
