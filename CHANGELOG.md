@@ -13,6 +13,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- OpenAI-compatible image and video adapters, scoped HTTPS acquisition and offline response fixtures.
+
 - Experimental Go core with versioned model profiles, seven operation validators and an offline provider contract harness.
 
 - Static contract tests, strict JSON Schema 2020-12 validation, local and configurable HTTP compatibility checks, incompatible control fixtures, GitHub Actions and protocol version/release policy.
