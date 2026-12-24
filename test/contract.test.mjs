@@ -199,6 +199,10 @@ test("webhook secrets are allowed exactly once on create and rotation responses"
   assert.equal(verification.requestBody, undefined, "verification only uses the stored one-time secret");
   const verifiedRef = verification.responses["200"].content["application/json"].schema.$ref;
   assert.match(verifiedRef, /#\/\$defs\/WebhookDestination$/);
+  const rotation = api.paths["/v1/webhook-destinations/{id}/rotate-secret"].post;
+  const rotationPath = api.paths["/v1/webhook-destinations/{id}/rotate-secret"];
+  const rotationParameters = [...(rotationPath.parameters ?? []), ...(rotation.parameters ?? [])];
+  assert.ok(rotationParameters.some((parameter) => parameter.$ref === "#/components/parameters/IdempotencyKey" || (parameter.name === "Idempotency-Key" && parameter.in === "header")), "rotation retries must recover the same secret");
 });
 
 test("deliberately incompatible controls are rejected by the shared schema", async () => {

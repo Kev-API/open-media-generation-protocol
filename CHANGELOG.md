@@ -7,6 +7,7 @@ The working version is `v0.1.0-draft`. No versions have been published.
 ### Fixed
 
 - Separated webhook destination read responses from create and secret rotation responses so one-time secrets validate without weakening the read schema. Added an explicit verify operation so clients can install the returned secret before the signed challenge.
+- Made webhook secret rotation recoverable after a lost response. Replaying the same required `Idempotency-Key` returns the same encrypted one-time secret.
 
 - HTTP compatibility polling now respects Retry-After in seconds from acceptance. It preserves the generation ID on budget exhaustion and can follow long-running jobs.
 

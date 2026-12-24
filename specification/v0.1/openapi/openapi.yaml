@@ -465,13 +465,14 @@ paths:
     parameters:
       - $ref: '#/components/parameters/ProtocolVersion'
       - $ref: '#/components/parameters/DestinationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
     post:
       operationId: rotateWebhookSecret
       tags: [Webhook destinations]
       summary: Issue and challenge a replacement webhook signing key.
       responses:
         '200':
-          description: New secret returned once. The previous key remains accepted for 24 hours after activation.
+          description: One new secret is generated for this key. Replaying the same key returns that secret. The previous key remains accepted for 24 hours after activation.
           headers:
             OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
             X-Request-ID: { $ref: '#/components/headers/RequestId' }
