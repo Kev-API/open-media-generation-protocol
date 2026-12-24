@@ -440,6 +440,27 @@ paths:
             Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
         default: { $ref: '#/components/responses/Problem' }
 
+  /v1/webhook-destinations/{id}/verify:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+    post:
+      operationId: verifyWebhookDestination
+      tags: [Webhook destinations]
+      summary: Send a signed challenge and activate the pending destination key.
+      description: Call after configuring the one-time secret returned by create or rotate-secret. Repeating verification is safe.
+      responses:
+        '200':
+          description: The destination key passed its signed challenge and is active.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
+        default: { $ref: '#/components/responses/Problem' }
+
   /v1/webhook-destinations/{id}/rotate-secret:
     parameters:
       - $ref: '#/components/parameters/ProtocolVersion'

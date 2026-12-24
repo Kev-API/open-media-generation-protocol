@@ -195,6 +195,10 @@ test("webhook secrets are allowed exactly once on create and rotation responses"
     const ref = api.paths[route].post.responses[code].content["application/json"].schema.$ref;
     assert.match(ref, /#\/\$defs\/WebhookDestinationWithSecret$/);
   }
+  const verification = api.paths["/v1/webhook-destinations/{id}/verify"].post;
+  assert.equal(verification.requestBody, undefined, "verification only uses the stored one-time secret");
+  const verifiedRef = verification.responses["200"].content["application/json"].schema.$ref;
+  assert.match(verifiedRef, /#\/\$defs\/WebhookDestination$/);
 });
 
 test("deliberately incompatible controls are rejected by the shared schema", async () => {
