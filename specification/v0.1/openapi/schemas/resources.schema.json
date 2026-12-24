@@ -2046,6 +2046,43 @@
         }
       },
       "additionalProperties": false
+    },
+    "WebhookDestinationWithSecret": {
+      "type": "object",
+      "required": [
+        "id",
+        "url",
+        "status",
+        "created_at",
+        "secret"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^whd_[A-Za-z0-9._~-]+$"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://[^\\s]+$"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "active",
+            "disabled"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^whsec_[A-Za-z0-9_-]+$"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

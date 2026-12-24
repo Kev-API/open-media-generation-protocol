@@ -376,13 +376,7 @@ paths:
               schema: { type: string }
           content:
             application/json:
-              schema:
-                allOf:
-                  - { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
-                  - type: object
-                    required: [secret]
-                    properties:
-                      secret: { type: string, pattern: '^whsec_[A-Za-z0-9_-]+$' }
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDestinationWithSecret' }
         default: { $ref: '#/components/responses/Problem' }
     get:
       operationId: listWebhookDestinations
@@ -463,13 +457,7 @@ paths:
             Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
           content:
             application/json:
-              schema:
-                allOf:
-                  - { $ref: './schemas/resources.schema.json#/$defs/WebhookDestination' }
-                  - type: object
-                    required: [secret]
-                    properties:
-                      secret: { type: string, pattern: '^whsec_[A-Za-z0-9_-]+$' }
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDestinationWithSecret' }
         default: { $ref: '#/components/responses/Problem' }
 
 components:

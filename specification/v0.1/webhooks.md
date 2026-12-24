@@ -18,6 +18,8 @@ Callbacks are optional. An implementation that advertises `webhook` MUST provide
 
 Keep responses private and non-cacheable. Accept only HTTPS on ports 443 or 8443. Reject URL credentials, fragments, IP literals, loopback, private, link-local, multicast and platform metadata targets. Validate DNS on registration and immediately before each connection to mitigate rebinding. Resolve through a pinned checked address while preserving the HTTPS hostname and certificate verification. Deny redirects and non-2xx challenge replies. Apply network egress controls in addition to application checks.
 
+The OpenAPI contract uses a closed `WebhookDestinationWithSecret` response schema for registration and rotation. Read and list operations use the closed `WebhookDestination` schema, which excludes secrets.
+
 A registration response includes `{"id":"whd_1","status":"pending","secret":"whsec_<base64url>"}`. The secret uses a 32-byte cryptographically secure random value, base64url without padding. Store it encrypted. Never log or include it in list/read responses.
 
 Prove destination control before activation. Send a signed `webhook.verify` CloudEvent whose data contains a random, single-use `challenge` nonce. Use the same delivery signature headers and signing procedure defined below. The receiver MUST verify the signature before replying within five seconds with `200` and JSON `{"challenge":"<same nonce>"}`. Set a five-minute challenge deadline. A failed or expired check leaves a new destination inactive.

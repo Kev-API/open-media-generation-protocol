@@ -169,6 +169,34 @@ test("terminal examples and capability declarations match shared resource schema
   assertCapabilitySemantics(capability.value);
 });
 
+test("webhook secrets are allowed exactly once on create and rotation responses", async () => {
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  addFormats(ajv);
+  const shared = await jsonFile(sharedPath);
+  const read = ajv.compile(shared.$defs.WebhookDestination);
+  const write = ajv.compile(shared.$defs.WebhookDestinationWithSecret);
+  const metadata = {
+    id: "whd_example",
+    url: "https://callbacks.example.com/omgp",
+    status: "pending",
+    created_at: "2026-12-23T17:10:00Z",
+  };
+  const once = { ...metadata, secret: "whsec_AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" };
+  assert.equal(read(metadata), true);
+  assert.equal(read(once), false, "read responses must never expose a secret");
+  assert.equal(write(once), true, "create and rotation return the secret once");
+  assert.equal(write(metadata), false, "create and rotation require the new secret");
+  assert.equal(write({ ...once, credential: "unexpected" }), false, "response stays closed");
+  const api = await SwaggerParser.parse(openapiPath);
+  for (const [route, code] of [
+    ["/v1/webhook-destinations", "201"],
+    ["/v1/webhook-destinations/{id}/rotate-secret", "200"],
+  ]) {
+    const ref = api.paths[route].post.responses[code].content["application/json"].schema.$ref;
+    assert.match(ref, /#\/\$defs\/WebhookDestinationWithSecret$/);
+  }
+});
+
 test("deliberately incompatible controls are rejected by the shared schema", async () => {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
   addFormats(ajv);
