@@ -19,3 +19,5 @@ For bare binaries build with Go 1.26 or newer inside gateway. Set OMGP_DATABASE_
 Use separate database and file volumes per installation. Stop admission, drain work, stop the worker and back up the database with pg_dump and the volume together. Restore into a fresh database and empty volume with matching ownership. Run the pinned image and verify historical lookup and download before resuming. Migrations are additive at startup. Retain the prior image and compatible workers for rollback. No draft tag is a stable release. Monitor disk and limit traffic before enabling paid dispatch.
 
 Verified on 2026-12-25 with PostgreSQL 15.20. A fresh Compose project produced a 568-byte PNG. The local HTTP suite passed the supported image and SSE checks. A pg_dump and file-volume restore to an empty installation preserved byte-identical authorized reads. The fixture profile does not advertise editing, video, direct uploads or cancellation.
+
+Wait for a successful GET /readyz before sending requests, including after restarts. A mapped TCP port alone does not indicate that migrations have completed.
