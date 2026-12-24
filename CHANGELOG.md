@@ -13,6 +13,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- Offline-tested Wan image and video profiles with role-specific first-frame validation.
+
 - OpenAI-compatible image and video adapters, scoped HTTPS acquisition and offline response fixtures.
 
 - Experimental Go core with versioned model profiles, seven operation validators and an offline provider contract harness.
