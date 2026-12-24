@@ -1,0 +1,47 @@
+name: omgp
+x-role: &role
+  build:
+    context: ..
+    dockerfile: gateway/Dockerfile
+  restart: unless-stopped
+  depends_on:
+    postgres:
+      condition: service_healthy
+  volumes:
+    - files:/media-store
+  read_only: true
+  environment: &shared
+    OMGP_STORAGE: /media-store
+    OMGP_DATABASE_URL: postgres://omgp:${OMGP_PASSWORD:?use a random hex value}@postgres/omgp?sslmode=disable
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: omgp
+      POSTGRES_USER: omgp
+      POSTGRES_PASSWORD: ${OMGP_PASSWORD:?missing database password}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "omgp"]
+      interval: 3s
+      retries: 20
+  api:
+    <<: *role
+    environment:
+      <<: *shared
+      OMGP_ROLE: api
+      OMGP_LISTEN: 0.0.0.0:8090
+      OMGP_TOKEN: ${OMGP_TOKEN:?set a strong token}
+      OMGP_PROJECT: local
+    ports:
+      - "127.0.0.1:8090:8090"
+  worker:
+    <<: *role
+    environment:
+      <<: *shared
+      OMGP_ROLE: worker
+volumes:
+  files: {}
+  db: {}
