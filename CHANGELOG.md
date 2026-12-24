@@ -13,6 +13,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- Shared execution engine, PostgreSQL queue, private assets, completion outbox and revision replay. HTTP webhooks are disabled in the default host.
+
 - Offline-tested Wan image and video profiles with role-specific first-frame validation.
 
 - OpenAI-compatible image and video adapters, scoped HTTPS acquisition and offline response fixtures.
