@@ -15,6 +15,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- Cross-family image and video interoperability drill with controlled responses, original asset reuse and recovery across worker restarts.
+
 - Generated Python and TypeScript HTTP routes and resource types, with explicit recovery and bounded wait helpers.
 
 - Standalone API and worker binaries, container build and opt-in Compose deployment with a local default provider.
