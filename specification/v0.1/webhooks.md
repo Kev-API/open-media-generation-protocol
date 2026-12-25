@@ -32,6 +32,18 @@ If the first response is lost, retry `POST /rotate-secret` with the same `Idempo
 
 A Generation references a verified `destination_id`. The URL cannot be supplied per generation. All destination operations are project-scoped, authenticated and audited. Changing a URL requires a new destination and a new proof of control. Disabling a destination stops new events and all further delivery attempts. A provider MUST NOT redirect delivery to a different URL without revalidation and new proof. A configured destination receives one completion event only after the Generation reaches `succeeded`, `partial`, `failed` or `cancelled`.
 
+## Inspect and redeliver
+
+Providers advertising `webhook` MUST expose an authorized delivery view. The view contains event ID, destination ID, attempt count, next attempt time, last HTTP status, last result class, delivery time and audit timestamps. It MUST NOT contain the signed body, webhook secret, prompts, input URLs or media URLs.
+
+| Request | Result |
+|---|---|
+| `GET /v1/webhook-destinations/{destination_id}/deliveries?limit=20&cursor=...` | Paginated delivery views for the caller's destination |
+| `GET /v1/webhook-destinations/{destination_id}/deliveries/{event_id}` | One delivery view |
+| `POST /v1/webhook-destinations/{destination_id}/deliveries/{event_id}/redeliver` | Queue the same event for delivery and return `202` with its view |
+
+Redelivery MUST reuse the original event ID, terminal revision and exact body. It MUST NOT create a Generation, change its outcome or perform settlement again. A disabled destination or an actively leased delivery returns a conflict. Repeated redelivery requests coalesce onto the same outbox identity. Delivery inspection and redelivery are project-scoped, authenticated and audited.
+
 ## Event envelope and signature
 
 Deliver the terminal revision as one [structured CloudEvent](https://github.com/cloudevents/spec). Its unique `event.id` is stable across retries. Use `type: generation.completed`, `subject: generations/{id}`, `time` for the terminal commit and `source` scoped to the provider project. In `data`, include only `generation_id`, terminal `revision`, terminal `status`, `model` and `operation`. Do not send media, signed URLs, prompts, input URLs, user metadata or billing records. The consumer fetches any authorized details over the API.
