@@ -440,6 +440,80 @@ paths:
             Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
         default: { $ref: '#/components/responses/Problem' }
 
+  /v1/webhook-destinations/{id}/deliveries:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+      - name: limit
+        in: query
+        schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+      - name: cursor
+        in: query
+        schema: { type: string, pattern: '^evt_[A-Za-z0-9._-]{1,76}$' }
+    get:
+      operationId: listWebhookDeliveries
+      tags: [Webhook destinations]
+      summary: List delivery metadata for one destination.
+      responses:
+        '200':
+          description: Authorized metadata.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDeliveryPage' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/webhook-destinations/{id}/deliveries/{event_id}:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+      - name: event_id
+        in: path
+        required: true
+        schema: { type: string, pattern: '^evt_[A-Za-z0-9._-]{1,76}$' }
+    get:
+      operationId: getWebhookDelivery
+      tags: [Webhook destinations]
+      summary: Read one delivery without exposing its payload.
+      responses:
+        '200':
+          description: Authorized metadata.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDelivery' }
+        default: { $ref: '#/components/responses/Problem' }
+
+  /v1/webhook-destinations/{id}/deliveries/{event_id}/redeliver:
+    parameters:
+      - $ref: '#/components/parameters/ProtocolVersion'
+      - $ref: '#/components/parameters/DestinationId'
+      - name: event_id
+        in: path
+        required: true
+        schema: { type: string, pattern: '^evt_[A-Za-z0-9._-]{1,76}$' }
+    post:
+      operationId: redeliverWebhook
+      tags: [Webhook destinations]
+      summary: Request another attempt for the same event. Send no body.
+      responses:
+        '202':
+          description: Queued for another attempt.
+          headers:
+            OMGP-Version: { $ref: '#/components/headers/ProtocolVersion' }
+            X-Request-ID: { $ref: '#/components/headers/RequestId' }
+            Cache-Control: { $ref: '#/components/headers/PrivateNoStore' }
+          content:
+            application/json:
+              schema: { $ref: './schemas/resources.schema.json#/$defs/WebhookDelivery' }
+        default: { $ref: '#/components/responses/Problem' }
+
   /v1/webhook-destinations/{id}/verify:
     parameters:
       - $ref: '#/components/parameters/ProtocolVersion'

@@ -90,3 +90,22 @@ The registration challenge uses the same headers and HMAC scheme, with its own s
 - Delivery failure does not change generation state, outcome, assets or usage. If automatic retries expire, keep the resource available for polling and report delivery exhaustion separately.
 
 Do not put callback credentials or complete signed media URLs in delivery logs.
+
+## Delivery management API
+
+Providers offering the API form of delivery management expose the following
+versioned operations to authorized owners. A provider offering only a console
+must document that limitation. Use the same project and token restrictions as
+the destination. Never include bodies, secrets, prompts or media links.
+
+| Method and path | Response |
+|---|---|
+| GET /v1/webhook-destinations/{id}/deliveries | 200 with data and next_cursor. Use limit 1–100 (default 20) and the returned cursor until null |
+| GET /v1/webhook-destinations/{id}/deliveries/{event_id} | 200 with delivery metadata for this destination and event |
+| POST /v1/webhook-destinations/{id}/deliveries/{event_id}/redeliver | Empty request body. 202 means scheduled. Read metadata to confirm delivery |
+
+A redelivery retains the event ID, generation revision and payload. Reject an
+inactive destination or a currently leased delivery with 409. Do not silently
+retry a manual POST after losing the reply. Inspect the delivery first. The
+receiver must deduplicate by event ID. The next_at value is a scheduling
+timestamp and does not imply a future attempt after delivery or exhaustion.

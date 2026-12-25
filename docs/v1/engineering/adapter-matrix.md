@@ -4,14 +4,14 @@
 
 | Family and revision | Operation | Input | Output acquisition | Evidence |
 |---|---|---|---|---|
-| openai 1 | image.generate | prompt, one image | inline or anonymous HTTPS | offline fixtures |
-| openai 1 | video.generate | prompt, configured seconds | job ID, poll, authenticated content | offline fixtures |
+| openai 1 | image.generate | prompt, one image | inline or anonymous HTTPS | controlled and one live compatible image route |
+| openai 1 | video.generate | prompt, configured seconds | job ID, poll, authenticated content | controlled and one live compatible video route |
 | wan 1 | image.generate | prompt | regional async task and HTTPS | offline fixtures |
 | wan 1 | video.generate | first frame PNG, prompt, seconds | regional async task and HTTPS | offline fixtures |
 | [minimax 1](b2-native.md) | video.generate | prompt, 4–15 seconds | task ID, poll, anonymous HTTPS | offline fixtures |
 | fixture 1 | image.generate | prompt | local PNG | local PostgreSQL and HTTP |
 
-No general model equivalence is asserted. Serving support for editing and audio depends on the host implementation. SDK support for a wire operation does not imply availability of an upstream route. Keep a model's frozen profile and worker compatible through its last outstanding task. Treat response shape changes and chargeable side effects as release blockers.
+The two live samples came through an independent host. They establish successful delivery on those compatible routes only. Native MiniMax and Wan remain controlled tests. No general model equivalence is asserted. Serving support for editing and audio depends on the host implementation. SDK support for a wire operation does not imply availability of an upstream route. Keep a model's frozen profile and worker compatible through its last outstanding task. Treat response shape changes and chargeable side effects as release blockers.
 
 ## Ownership and verification
 

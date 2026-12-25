@@ -16,6 +16,10 @@ py="$tmp/client/bin/python"
 "$py" -m pip wheel -q --no-deps --wheel-dir "$tmp" "$tmp/python"
 "$py" -m pip install --no-index -q "$tmp"/*.whl
 npm pack ./sdk/typescript --pack-destination "$tmp" --silent
+if [[ -n "${OMGP_CANDIDATE_DIR:-}" ]]; then
+  [[ "$OMGP_CANDIDATE_DIR" == /* && -d "$OMGP_CANDIDATE_DIR" ]]
+  cp "$tmp"/*.whl "$tmp"/omgp-client-*.tgz "$OMGP_CANDIDATE_DIR/"
+fi
 cp sdk/check.py "$tmp/check.py"
 sed 's#\./typescript/client\.ts#@omgp/client#' sdk/check.mjs >"$tmp/check.mjs"
 cd "$tmp"

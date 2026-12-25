@@ -1,5 +1,5 @@
 import {ROUTES, VERSION} from "./generated.ts";
-import type {Asset, Capabilities, Generation, GenerationCreate} from "./generated.ts";
+import type {Asset, Capabilities, Generation, GenerationCreate, WebhookDelivery, WebhookDeliveryPage} from "./generated.ts";
 export type * from "./generated.ts";
 
 export class Problem extends Error {
@@ -17,6 +17,8 @@ interface Options {
   wait?: number;
   body?: GenerationCreate;
   timeout?: number;
+  event?: string;
+  query?: URLSearchParams;
 }
 
 export class Client {
@@ -38,7 +40,9 @@ export class Client {
     if (opts.key) headers.set("Idempotency-Key", opts.key);
     if (opts.wait) headers.set("Prefer", "wait=" + opts.wait);
     if (opts.body) headers.set("Content-Type", "application/json");
-    const response = await fetch(this.#origin + path.replace("{id}", encodeURIComponent(id)), {
+    const route = path.replace("{id}", encodeURIComponent(id))
+      .replace("{event_id}", encodeURIComponent(opts.event ?? ""));
+    const response = await fetch(this.#origin + route + (opts.query ? "?" + opts.query.toString() : ""), {
       method, headers, body: JSON.stringify(opts.body), redirect: "error",
       signal: AbortSignal.timeout(opts.timeout ?? 130000),
     });
@@ -49,6 +53,19 @@ export class Client {
     if (response.headers.get("OMGP-Version") !== VERSION) throw new Problem(response.status, "unsupported_version");
     const value = name === "downloadAsset" ? new Uint8Array(await response.arrayBuffer()) : await response.json();
     return {value, retry: Math.max(1, Number(response.headers.get("Retry-After")) || 1)};
+  }
+
+  async deliveries(destination:string, limit = 20, cursor?:string) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) throw new RangeError("Invalid delivery page size");
+    const query = new URLSearchParams({limit:String(limit)});
+    if (cursor !== undefined) query.set("cursor", cursor);
+    return (await this.#call<WebhookDeliveryPage>("listWebhookDeliveries", destination, {query})).value;
+  }
+  async delivery(destination:string, event:string) {
+    return (await this.#call<WebhookDelivery>("getWebhookDelivery", destination, {event})).value;
+  }
+  async redeliver(destination:string, event:string) {
+    return (await this.#call<WebhookDelivery>("redeliverWebhook", destination, {event})).value;
   }
 
   async capabilities(model:string) { return (await this.#call<Capabilities>("getModelCapabilities", model)).value; }

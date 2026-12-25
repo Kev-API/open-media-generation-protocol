@@ -65,4 +65,7 @@ jobs:
           curl -fsS --retry-connrefused --retry 5 "$OMGP_COMPAT_BASE_URL/readyz"
           OMGP_ROLE=worker "$RUNNER_TEMP/gateway" & worker=$!
           npm run test:compat
+          export OMGP_CANDIDATE_DIR="$RUNNER_TEMP/candidate"
+          mkdir "$OMGP_CANDIDATE_DIR"
           ./scripts/check-client-packages.sh
+          python3 scripts/candidate-inventory.py "$RUNNER_TEMP/gateway" "$OMGP_CANDIDATE_DIR"/*.whl "$OMGP_CANDIDATE_DIR"/*.tgz >"$OMGP_CANDIDATE_DIR/sbom.cdx.json"

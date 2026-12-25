@@ -59,6 +59,18 @@ ROUTES = {
     "DELETE",
     "/v1/webhook-destinations/{id}"
   ],
+  "listWebhookDeliveries": [
+    "GET",
+    "/v1/webhook-destinations/{id}/deliveries"
+  ],
+  "getWebhookDelivery": [
+    "GET",
+    "/v1/webhook-destinations/{id}/deliveries/{event_id}"
+  ],
+  "redeliverWebhook": [
+    "POST",
+    "/v1/webhook-destinations/{id}/deliveries/{event_id}/redeliver"
+  ],
   "verifyWebhookDestination": [
     "POST",
     "/v1/webhook-destinations/{id}/verify"
@@ -196,3 +208,18 @@ class WebhookDestinationWithSecret(TypedDict):
     status: Literal["pending", "active", "disabled"]
     created_at: str
     secret: str
+
+class WebhookDelivery(TypedDict):
+    id: str
+    destination_id: str
+    attempts: int
+    next_at: str
+    last_status: NotRequired[int]
+    last_class: NotRequired[str]
+    delivered_at: NotRequired[str]
+    created_at: str
+    updated_at: str
+
+class WebhookDeliveryPage(TypedDict):
+    data: list[WebhookDelivery]
+    next_cursor: str | None

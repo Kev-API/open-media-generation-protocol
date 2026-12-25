@@ -2083,6 +2083,80 @@
         }
       },
       "additionalProperties": false
+    },
+    "WebhookDelivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "destination_id",
+        "attempts",
+        "next_at",
+        "created_at",
+        "updated_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^evt_[A-Za-z0-9._-]{1,76}$"
+        },
+        "destination_id": {
+          "type": "string",
+          "pattern": "^whd_[A-Za-z0-9._~-]+$"
+        },
+        "attempts": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "next_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last_status": {
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 599
+        },
+        "last_class": {
+          "type": "string"
+        },
+        "delivered_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "WebhookDeliveryPage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data",
+        "next_cursor"
+      ],
+      "properties": {
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WebhookDelivery"
+          },
+          "maxItems": 100
+        },
+        "next_cursor": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^evt_[A-Za-z0-9._-]{1,76}$"
+        }
+      }
     }
   }
 }

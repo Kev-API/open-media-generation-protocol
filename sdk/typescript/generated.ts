@@ -57,6 +57,18 @@ export const ROUTES = {
     "DELETE",
     "/v1/webhook-destinations/{id}"
   ],
+  "listWebhookDeliveries": [
+    "GET",
+    "/v1/webhook-destinations/{id}/deliveries"
+  ],
+  "getWebhookDelivery": [
+    "GET",
+    "/v1/webhook-destinations/{id}/deliveries/{event_id}"
+  ],
+  "redeliverWebhook": [
+    "POST",
+    "/v1/webhook-destinations/{id}/deliveries/{event_id}/redeliver"
+  ],
   "verifyWebhookDestination": [
     "POST",
     "/v1/webhook-destinations/{id}/verify"
@@ -193,4 +205,19 @@ export interface WebhookDestinationWithSecret {
   status: "pending" | "active" | "disabled";
   created_at: string;
   secret: string;
+}
+export interface WebhookDelivery {
+  id: string;
+  destination_id: string;
+  attempts: number;
+  next_at: string;
+  last_status?: number;
+  last_class?: string;
+  delivered_at?: string;
+  created_at: string;
+  updated_at: string;
+}
+export interface WebhookDeliveryPage {
+  data: Array<WebhookDelivery>;
+  next_cursor: string | null;
 }

@@ -4,6 +4,11 @@
 
 The working version is `v0.1.0-draft`. No versions have been published.
 
+### Candidate validation
+
+- Added optional Webhook delivery listing, lookup and manual redelivery to OpenAPI, Python and TypeScript. Inspect delivery metadata after an uncertain replay response.
+- Pinned standalone image bases and added a CycloneDX inventory for the gateway binary, clients and optional Alpine package database. See the [private rehearsal checklist](docs/v1/engineering/b5-candidate.md).
+
 ### Fixed
 
 - Preserve qualified video task IDs across submit, polling and download. Accept an empty error string. Quarantine contradictory references and unparseable receipts.

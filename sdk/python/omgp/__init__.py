@@ -2,7 +2,7 @@
 import json
 import time
 from urllib import request, parse, error
-from ._generated import ROUTES, VERSION, Asset, Generation, GenerationCreate, Capabilities
+from ._generated import ROUTES, VERSION, Asset, Generation, GenerationCreate, Capabilities, WebhookDelivery, WebhookDeliveryPage
 
 
 class Problem(Exception):
@@ -26,9 +26,12 @@ class Client:
         self._token = token
         self._http = request.build_opener(_NoRedirect())
 
-    def _call(self, operation, identifier="", *, key=None, body=None, wait=0, timeout=130):
+    def _call(self, operation, identifier="", *, key=None, body=None, wait=0, timeout=130, event="", query=None):
         method, path = ROUTES[operation]
         path = path.replace("{id}", parse.quote(identifier, safe=""))
+        path = path.replace("{event_id}", parse.quote(event, safe=""))
+        if query:
+            path += "?" + parse.urlencode(query)
         headers = {"Authorization": "Bearer " + self._token, "OMGP-Version": VERSION}
         if key:
             headers["Idempotency-Key"] = key
@@ -53,6 +56,20 @@ class Client:
                 except (KeyError, ValueError, TypeError):
                     code = "transport_error"
             raise Problem(exc.code, code) from None
+
+    def deliveries(self, destination: str, limit: int = 20, cursor: str | None = None) -> WebhookDeliveryPage:
+        if type(limit) is not int or not 1 <= limit <= 100:
+            raise ValueError("Invalid delivery page size")
+        query = {"limit": str(limit)}
+        if cursor is not None:
+            query["cursor"] = cursor
+        return self._call("listWebhookDeliveries", destination, query=query)[0]
+
+    def delivery(self, destination: str, event: str) -> WebhookDelivery:
+        return self._call("getWebhookDelivery", destination, event=event)[0]
+
+    def redeliver(self, destination: str, event: str) -> WebhookDelivery:
+        return self._call("redeliverWebhook", destination, event=event)[0]
 
     def capabilities(self, model: str) -> Capabilities:
         return self._call("getModelCapabilities", model)[0]

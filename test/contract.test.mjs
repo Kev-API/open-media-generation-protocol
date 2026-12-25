@@ -264,3 +264,27 @@ test("repository-local Markdown links, anchors and fenced blocks resolve", async
     }
   }
 });
+
+test("Webhook delivery management exposes only metadata and queues one empty POST", async () => {
+  const api = await SwaggerParser.parse(openapiPath);
+  const base = "/v1/webhook-destinations/{id}/deliveries";
+  const event = base + "/{event_id}";
+  assert.ok(api.paths[base].get.responses["200"]);
+  assert.ok(api.paths[event].get.responses["200"]);
+  const retry = api.paths[event + "/redeliver"].post;
+  assert.ok(retry.responses["202"]);
+  assert.equal(retry.requestBody, undefined);
+  const doc = await jsonFile(sharedPath);
+  const ajv = new Ajv2020({strict: true, strictRequired: false});
+  addFormats(ajv);
+  ajv.addSchema(doc);
+  const valid = ajv.getSchema(doc.$id + "#/$defs/WebhookDeliveryPage");
+  const now = "2026-12-25T10:30:00Z";
+  const item = {id:"evt_1", destination_id:"whd_1", attempts:0, next_at:now, created_at:now, updated_at:now};
+  const page = {data:[item], next_cursor:null};
+  assert.equal(valid(page), true);
+  assert.equal(valid({...page, next_cursor:"evt_1"}), true);
+  assert.equal(valid({...page, next_cursor:"wrong"}), false);
+  for (const invalid of [{secret:"private"}, {url:"https://example.org"}, {body:"private"}, {attempts:-1}, {last_status:700}])
+    assert.equal(valid({...page, data:[{...item, ...invalid}]}), false);
+});

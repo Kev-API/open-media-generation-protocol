@@ -26,3 +26,14 @@ npm pack ./sdk/typescript
 Install the resulting local tarball in your application with npm install. Import Client from omgp in Python or @omgp/client in Node. See [Python](check.py) and [JavaScript](check.mjs) for complete fixture calls. For SSE, pass a decoded event, its name and decimal cursor to event_snapshot or eventSnapshot with the last known generation. The helper discards duplicate revisions. Re-read the generation on a malformed event or a dropped connection. Transport remains application-managed.
 
 To validate both installed packages and the [independent Go consumer](../compatibility/consumer/main.go) against a disposable local gateway, set OMGP_COMPAT_BASE_URL to an HTTP loopback origin using 127.0.0.1 with an explicit port, export OMGP_TEST_TOKEN and run scripts/check-client-packages.sh from the root. Never use production credentials.
+
+### Optional Webhook delivery operations
+
+Use an authorized destination owner token only where the hosting provider
+offers the [delivery management API](../specification/v0.1/webhooks.md).
+Both clients expose `deliveries(destination, limit, cursor)`,
+`delivery(destination, event)` and `redeliver(destination, event)`.
+In TypeScript await each method. The first call defaults to 20 records.
+Stop at a null next_cursor. A redelivery schedules another attempt with the
+original event ID. After an ambiguous response, inspect the event before
+deciding whether another attempt is warranted.

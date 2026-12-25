@@ -16,6 +16,7 @@ for module in core providers/transport providers/openai providers/alibaba provid
   )
 done
 node sdk/generate.mjs
+node test/delivery-clients.mjs
 node_modules/.bin/tsc -p sdk/typescript
 python3 scripts/notices.py
 if [[ -e .git ]]; then
