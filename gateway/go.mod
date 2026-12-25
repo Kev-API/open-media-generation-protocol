@@ -21,6 +21,7 @@ replace github.com/Kev-API/open-media-generation-protocol/providers/alibaba => .
 require github.com/Kev-API/open-media-generation-protocol/runtime v0.0.0
 
 require (
+	github.com/Kev-API/open-media-generation-protocol/providers/minimax v0.0.0
 	github.com/abema/go-mp4 v1.4.1 // indirect
 	github.com/cyberphone/json-canonicalization v0.0.0-20261011152517-32a48195b9b2 // indirect
 	github.com/google/uuid v1.6.0 // indirect
@@ -33,3 +34,5 @@ require (
 )
 
 replace github.com/Kev-API/open-media-generation-protocol/runtime => ../runtime
+
+replace github.com/Kev-API/open-media-generation-protocol/providers/minimax => ../providers/minimax

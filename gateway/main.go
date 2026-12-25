@@ -9,6 +9,7 @@ import (
 	"errors"
 	"github.com/Kev-API/open-media-generation-protocol/core"
 	"github.com/Kev-API/open-media-generation-protocol/providers/alibaba"
+	"github.com/Kev-API/open-media-generation-protocol/providers/minimax"
 	"github.com/Kev-API/open-media-generation-protocol/providers/openai"
 	"github.com/Kev-API/open-media-generation-protocol/providers/transport"
 	"github.com/Kev-API/open-media-generation-protocol/runtime"
@@ -78,6 +79,8 @@ func routes() (core.Registry, error) {
 		switch path.Profile.Family {
 		case "openai":
 			p, e = openai.New(path.Profile, c)
+		case "minimax":
+			p, e = minimax.New(path.Profile, c)
 		case "wan":
 			p, e = alibaba.New(path.Profile, c)
 		default:

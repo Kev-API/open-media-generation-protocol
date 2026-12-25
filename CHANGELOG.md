@@ -15,6 +15,8 @@ The working version is `v0.1.0-draft`. No versions have been published.
 
 ### Added
 
+- MiniMax V2 asynchronous text-to-video adapter with profile checks, receipt matching and private result acquisition. The draft includes webhook delivery inspection and replay for supporting hosts.
+
 - Independent consumer, installable SDK package checks, revision helpers, module CI, compiled dependency notices and draft upgrade guidance.
 
 - Cross-family image and video interoperability drill with controlled responses, original asset reuse and recovery across worker restarts.

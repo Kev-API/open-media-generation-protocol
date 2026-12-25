@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export GOWORK=off
-for module in core providers/transport providers/openai providers/alibaba runtime gateway; do
+for module in core providers/transport providers/openai providers/alibaba providers/minimax runtime gateway; do
   (
     cd "$module"
     go mod verify

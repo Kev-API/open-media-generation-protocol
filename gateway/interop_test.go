@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"github.com/Kev-API/open-media-generation-protocol/core"
 	"github.com/Kev-API/open-media-generation-protocol/providers/alibaba"
+	"github.com/Kev-API/open-media-generation-protocol/providers/minimax"
 	"github.com/Kev-API/open-media-generation-protocol/providers/openai"
 	"github.com/Kev-API/open-media-generation-protocol/providers/transport"
 	"github.com/Kev-API/open-media-generation-protocol/runtime"
@@ -90,7 +91,11 @@ func TestControlledInterop(t *testing.T) {
 			b = []byte(`{"output":{"task_id":"video-job"}}`)
 		case "/api/v1/tasks/video-job":
 			b = []byte(`{"output":{"task_id":"video-job","task_status":"SUCCEEDED","video_url":"https://files.example/video"}}`)
-		case "/video":
+		case "/v2/video_generation":
+			b = []byte(`{"task_id":"h3-job"}`)
+		case "/v2/query/video_generation/h3-job":
+			b = []byte(`{"task":{"id":"h3-job","model":"MiniMax-H3","status":"succeeded","content":{"url":"https://files.example/movie"}}}`)
+		case "/movie", "/video":
 			b = mp4
 		default:
 			t.Fatal("unexpected request")
@@ -121,6 +126,11 @@ func TestControlledInterop(t *testing.T) {
 	v, e := alibaba.New(p, c)
 	if e != nil || profiles.Register(v) != nil {
 		t.Fatal("video B")
+	}
+	p.ID, p.Upstream, p.Family, p.FirstFrame = "video-c", "MiniMax-H3", "minimax", false
+	h3, e := minimax.New(p, c)
+	if e != nil || profiles.Register(h3) != nil {
+		t.Fatal("video C")
 	}
 	root := t.TempDir()
 	ctx := t.Context()
@@ -154,9 +164,13 @@ func TestControlledInterop(t *testing.T) {
 	}
 	const jobs = "/v1/generations"
 	var frame string
-	for _, id := range []string{"image-a", "image-b", "video-b"} {
+	for _, id := range []string{"image-a", "image-b", "video-b", "video-c"} {
 		body := `{"model":"` + id + `","operation":"image.generate","input":[{"type":"text","role":"prompt","text":"grid"}]}`
 		expected := pngFile.Bytes()
+		if id == "video-c" {
+			body = `{"model":"video-c","operation":"video.generate","input":[{"type":"text","role":"prompt","text":"pan"}]}`
+			expected = mp4
+		}
 		if id == "video-b" {
 			body = `{"model":"video-b","operation":"video.generate","input":[{"type":"image","role":"first_frame","asset_id":"` + frame + `"},{"type":"text","role":"prompt","text":"pan"}]}`
 			request("other", jobs, body, id, 422)
@@ -184,14 +198,14 @@ func TestControlledInterop(t *testing.T) {
 		if id == "image-a" {
 			frame = result.Outputs[0].ID
 		}
-		if id == "video-b" && result.Usage["video_seconds"] != 5 {
+		if strings.HasPrefix(id, "video-") && result.Usage["video_seconds"] != 5 {
 			t.Fatal(result.Usage)
 		}
 		if !bytes.Equal(request("one", "/v1/assets/"+result.Outputs[0].ID+"/content", "", id, 200), expected) {
 			t.Fatal("different media bytes")
 		}
 	}
-	if len(calls) != 7 {
+	if len(calls) != 10 {
 		t.Fatal(calls)
 	}
 	for path, n := range calls {
