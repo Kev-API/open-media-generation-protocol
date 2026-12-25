@@ -44,3 +44,20 @@ build tools and the separately deployed database.
 python3 scripts/candidate-inventory.py ./omgp ./*.whl ./*.tgz \
   --image-id "$IMAGE_ID" --apk-db ./installed >sbom.cdx.json
 ```
+
+## Private rehearsal result · 2026-12-25
+
+Source ec714e4341c1539c5da15cf6260954f7d3fbc737. Both walkthroughs match. A clean export passed OpenAPI lint, 10 contract tests and two HTTP suites against the simulator. Seven Go modules passed verification, vet and race checks, including PostgreSQL and a local MP4 fixture. Regenerated types and dependency notices matched. Python, cURL and TypeScript examples passed. The optional delivery clients passed a local HTTP recorder test. The local annotated rehearsal tag was removed.
+
+The standalone gateway passed both HTTP suites for its advertised capabilities. The separately installed wheel, npm tarball and independent Go consumer verified recovery and a downloadable PNG. A Linux amd64 Compose installation with PostgreSQL 15 recovered the same ID, usage and 568-byte PNG after both roles restarted. The local image, test services and volumes were removed after export. No registry upload or permanent tag was created.
+
+The packaged license and compiled notices matched source. The 37-component CycloneDX 1.5 inventory passed schema and reference checks, including 17 Alpine packages. Build tools and the external database are excluded. The distribution remains unsigned and private.
+
+| Artifact | SHA-256 |
+|---|---|
+| Source archive | 2b5d0c950e9c94941c9dfab2ca409578b215fc69ed95b0c5b70115281a4d80f2 |
+| Python wheel | d600b53e6cc0086e123c63e4e2c4068b4aef7c0067c37a75d48debbbb7586faa |
+| TypeScript tarball | bda7f8f45ff77d46b07e27abf79af0bba620d131db360a0cc471a44b1035b3de |
+| Image ID | f4225553fe1a74e976279337986028f62dd93d781bbd79114dc8df34917de6ea |
+| Image archive | 96989a1142bc497e3886279aee833ac2468b3899a7fdc651e89f9c2c87af3ecd |
+| SBOM | c1ccbd664354886fb2a77324c98cc309437fb47edf2bf63487d5d0b33f325e43 |
