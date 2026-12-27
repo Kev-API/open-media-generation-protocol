@@ -1,0 +1,20 @@
+{
+  "summary": "Speak a script",
+  "value": {
+    "model": "demo-speech",
+    "operation": "speech.synthesize",
+    "input": [
+      {
+        "type": "text",
+        "role": "script",
+        "text": "Welcome to the demonstration."
+      }
+    ],
+    "parameters": {
+      "voice": "voice_1",
+      "language": "en-US",
+      "speed": 1,
+      "output_format": "mp3"
+    }
+  }
+}

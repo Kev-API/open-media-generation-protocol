@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.omgp.dev/v0.1/media/music-generate.schema.json",
+  "title": "music-generate",
+  "type": "object",
+  "required": [
+    "input"
+  ],
+  "properties": {
+    "input": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/prompt"
+          },
+          {
+            "$ref": "#/$defs/lyrics"
+          }
+        ]
+      },
+      "maxItems": 2,
+      "contains": {
+        "$ref": "#/$defs/prompt"
+      },
+      "minContains": 1,
+      "maxContains": 1,
+      "allOf": [
+        {
+          "contains": {
+            "$ref": "#/$defs/lyrics"
+          },
+          "minContains": 0,
+          "maxContains": 1
+        }
+      ]
+    },
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "duration_seconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 120
+        },
+        "output_format": {
+          "const": "mp3"
+        },
+        "instrumental": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "prompt": {
+      "type": "object",
+      "required": [
+        "type",
+        "role",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "role": {
+          "const": "prompt"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "lyrics": {
+      "type": "object",
+      "required": [
+        "type",
+        "role",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "role": {
+          "const": "lyrics"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "instrumental": {
+                "const": true
+              }
+            },
+            "required": [
+              "instrumental"
+            ]
+          }
+        },
+        "required": [
+          "parameters"
+        ]
+      },
+      "then": {
+        "properties": {
+          "input": {
+            "type": "array",
+            "not": {
+              "contains": {
+                "$ref": "#/$defs/lyrics"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

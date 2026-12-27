@@ -1,0 +1,31 @@
+# OMGP
+
+> Open Media Generation Protocol 0.1.0. A provider-neutral interface for asynchronous generation of images, video, music, speech and sound effects.
+
+Resolve relative links from the repository root.
+
+## Start
+
+- [English quickstart](README.md) — use the standalone gateway and recover an uncertain request by its original idempotency key.
+- [中文快速开始](README.zh-CN.md) — protocol overview and examples.
+- [AI agent context](ai-context.md) — capability discovery, request construction and status handling.
+- [Integration guide](guides/README.md) — media-specific request and result flows.
+- [OpenAPI 3.1](specification/v0.1/openapi/openapi.yaml) — machine-readable HTTP surface.
+- [Shared JSON Schema](specification/v0.1/openapi/schemas/resources.schema.json) — protocol resource shapes.
+
+## Design
+
+- [Architecture](docs/architecture.md) — separation of protocol, host, runtime and provider adapters.
+- [Provider adapters](docs/providers.md) — implemented families and evidence limits.
+- [Compatibility](docs/compatibility.md) — supported capabilities, idempotency and conformance.
+- [Version policy](specification/versioning.md) — versioning and compatibility requirements.
+- [Release guide](docs/releasing.md) — source, license, SBOM and checksum process.
+
+## Normative protocol
+
+- [Overview](specification/v0.1/overview.md) — terms and design invariants.
+- [Capabilities](specification/v0.1/capabilities.md) — discover operation and parameter support.
+- [Generations](specification/v0.1/generations.md) — creation, status and output resources.
+- [Idempotency](specification/v0.1/idempotency.md) — recover the same accepted intent.
+- [Assets](specification/v0.1/assets.md) — authorized inputs and output content.
+- [Events and webhooks](specification/v0.1/webhooks.md) — signed notifications, delivery inspection and retries.

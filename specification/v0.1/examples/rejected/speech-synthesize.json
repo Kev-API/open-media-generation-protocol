@@ -1,0 +1,14 @@
+{
+  "summary": "Rejected: speech input requires the script role",
+  "value": {
+    "model": "demo-speech",
+    "operation": "speech.synthesize",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "Welcome."
+      }
+    ]
+  }
+}

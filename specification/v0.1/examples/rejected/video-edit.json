@@ -1,0 +1,19 @@
+{
+  "summary": "Rejected: exactly one source clip and one prompt are required",
+  "value": {
+    "model": "demo-video-edit",
+    "operation": "video.edit",
+    "input": [
+      {
+        "type": "video",
+        "role": "source_video",
+        "asset_id": "asset_a"
+      },
+      {
+        "type": "video",
+        "role": "source_video",
+        "asset_id": "asset_b"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "summary": "Edit one source image",
+  "value": {
+    "model": "demo-image-edit",
+    "operation": "image.edit",
+    "input": [
+      {
+        "type": "image",
+        "role": "source_image",
+        "asset_id": "asset_source"
+      },
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "Replace the cloudy sky with a clear sunrise."
+      }
+    ],
+    "parameters": {
+      "count": 1
+    }
+  }
+}

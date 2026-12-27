@@ -1,0 +1,17 @@
+{
+  "summary": "Rejected: count must be at least one",
+  "value": {
+    "model": "demo-image",
+    "operation": "image.generate",
+    "input": [
+      {
+        "type": "text",
+        "role": "prompt",
+        "text": "A lighthouse at dawn"
+      }
+    ],
+    "parameters": {
+      "count": 0
+    }
+  }
+}

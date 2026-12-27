@@ -1,0 +1,14 @@
+{
+  "summary": "Rejected: last_frame requires first_frame",
+  "value": {
+    "model": "demo-video",
+    "operation": "video.generate",
+    "input": [
+      {
+        "type": "image",
+        "role": "last_frame",
+        "asset_id": "asset_dusk"
+      }
+    ]
+  }
+}

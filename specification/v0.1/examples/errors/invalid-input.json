@@ -1,0 +1,14 @@
+{
+  "summary": "A request failed model-specific input validation",
+  "value": {
+    "type": "urn:omgp:problem:invalid-input",
+    "title": "Invalid input",
+    "status": 422,
+    "detail": "The input combination is not supported.",
+    "instance": "urn:omgp:request:req_01",
+    "code": "invalid_input",
+    "retryable": false,
+    "param": "/input/0/role",
+    "request_id": "req_01"
+  }
+}
